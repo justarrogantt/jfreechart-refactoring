@@ -53,6 +53,7 @@ import java.awt.geom.Rectangle2D;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.ObjectStreamField;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Objects;
@@ -86,6 +87,17 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
 
     /** For serialization. */
     private static final long serialVersionUID = 6924382802125527395L;
+
+    /** Keep the serial form used before datasets and needles were paired. */
+    private static final ObjectStreamField[] serialPersistentFields = {
+        new ObjectStreamField("drawBorder", boolean.class),
+        new ObjectStreamField("labelType", int.class),
+        new ObjectStreamField("revolutionDistance", double.class),
+        new ObjectStreamField("compassFont", Font.class),
+        new ObjectStreamField("datasets", ValueDataset[].class),
+        new ObjectStreamField("labelFont", Font.class),
+        new ObjectStreamField("seriesNeedle", MeterNeedle[].class)
+    };
 
     /** The default label font. */
     public static final Font DEFAULT_LABEL_FONT = new Font("SansSerif",
@@ -133,11 +145,27 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
     /** A working shape. */
     private transient Rectangle2D rect1;
 
-    /** An array of value datasets. */
+    /** Live dataset references returned by getDatasets(). */
     private ValueDataset[] datasets = new ValueDataset[1];
 
-    /** An array of needles. */
-    private MeterNeedle[] seriesNeedle = new MeterNeedle[1];
+    /** The rendering configuration of each series. */
+    private transient Series[] series;
+
+    private static final class Series {
+        private final ValueDataset[] datasets;
+        private final int index;
+        private MeterNeedle needle;
+
+        private Series(ValueDataset[] datasets, int index, MeterNeedle needle) {
+            this.datasets = datasets;
+            this.index = index;
+            this.needle = needle;
+        }
+
+        private ValueDataset getDataset() {
+            return this.datasets[this.index];
+        }
+    }
 
     /** The resourceBundle for the localization. */
     protected static ResourceBundle localizationResources
@@ -171,6 +199,7 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
         this.circle1 = new Ellipse2D.Double();
         this.circle2 = new Ellipse2D.Double();
         this.rect1   = new Rectangle2D.Double();
+        this.series = new Series[] {new Series(this.datasets, 0, null)};
         setSeriesNeedle(0);
     }
 
@@ -343,8 +372,8 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
      */
     public void setSeriesPaint(int series, Paint paint) {
        // super.setSeriesPaint(series, paint);
-        if ((series >= 0) && (series < this.seriesNeedle.length)) {
-            this.seriesNeedle[series].setFillPaint(paint);
+        if ((series >= 0) && (series < this.series.length)) {
+            this.series[series].needle.setFillPaint(paint);
         }
     }
 
@@ -358,8 +387,8 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
      */
     public void setSeriesOutlinePaint(int series, Paint p) {
 
-        if ((series >= 0) && (series < this.seriesNeedle.length)) {
-            this.seriesNeedle[series].setOutlinePaint(p);
+        if ((series >= 0) && (series < this.series.length)) {
+            this.series[series].needle.setOutlinePaint(p);
         }
 
     }
@@ -374,8 +403,8 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
      */
     public void setSeriesOutlineStroke(int series, Stroke stroke) {
 
-        if ((series >= 0) && (series < this.seriesNeedle.length)) {
-            this.seriesNeedle[series].setOutlineStroke(stroke);
+        if ((series >= 0) && (series < this.series.length)) {
+            this.series[series].needle.setOutlineStroke(stroke);
         }
 
     }
@@ -415,7 +444,7 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
             case 0:
                 setSeriesNeedle(index, new ArrowNeedle(true));
                 setSeriesPaint(index, Color.RED);
-                this.seriesNeedle[index].setHighlightPaint(Color.WHITE);
+                this.series[index].needle.setHighlightPaint(Color.WHITE);
                 break;
             case 1:
                 setSeriesNeedle(index, new LineNeedle());
@@ -464,8 +493,8 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
      * @param needle  the needle.
      */
     public void setSeriesNeedle(int index, MeterNeedle needle) {
-        if ((needle != null) && (index >= 0) && (index < this.seriesNeedle.length)) {
-            this.seriesNeedle[index] = needle;
+        if ((needle != null) && (index >= 0) && (index < this.series.length)) {
+            this.series[index].needle = needle;
         }
         fireChangeEvent();
     }
@@ -501,27 +530,24 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
     public void addDataset(ValueDataset dataset, MeterNeedle needle) {
 
         if (dataset != null) {
-            int i = this.datasets.length + 1;
-            ValueDataset[] t = new ValueDataset[i];
-            MeterNeedle[] p = new MeterNeedle[i];
-            i = i - 2;
-            for (; i >= 0; --i) {
-                t[i] = this.datasets[i];
-                p[i] = this.seriesNeedle[i];
+            int index = this.series.length;
+            ValueDataset[] expandedDatasets = Arrays.copyOf(this.datasets,
+                    index + 1);
+            expandedDatasets[index] = dataset;
+            Series[] expandedSeries = new Series[index + 1];
+            for (int i = 0; i < index; i++) {
+                expandedSeries[i] = new Series(expandedDatasets, i,
+                        this.series[i].needle);
             }
-            i = this.datasets.length;
-            t[i] = dataset;
-            p[i] = ((needle != null) ? needle : p[i - 1]);
+            MeterNeedle newNeedle = (needle != null) ? needle
+                    : this.series[index - 1].needle;
+            expandedSeries[index] = new Series(expandedDatasets, index,
+                    newNeedle);
 
-            ValueDataset[] a = this.datasets;
-            MeterNeedle[] b = this.seriesNeedle;
-            this.datasets = t;
-            this.seriesNeedle = p;
-
-            for (--i; i >= 0; --i) {
-                a[i] = null;
-                b[i] = null;
-            }
+            ValueDataset[] previousDatasets = this.datasets;
+            this.datasets = expandedDatasets;
+            this.series = expandedSeries;
+            Arrays.fill(previousDatasets, null);
             dataset.addChangeListener(this);
         }
     }
@@ -643,19 +669,14 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
         Rectangle2D needleArea = new Rectangle2D.Double(
             (midX - x1), (midY - y1), (2 * x1), (2 * y1)
         );
-        int x = this.seriesNeedle.length;
-        int current;
-        double value;
-        int i = (this.datasets.length - 1);
-        for (; i >= 0; --i) {
-            ValueDataset data = this.datasets[i];
-
+        for (int i = this.series.length - 1; i >= 0; i--) {
+            Series entry = this.series[i];
+            ValueDataset data = entry.getDataset();
             if (data != null && data.getValue() != null) {
-                value = (data.getValue().doubleValue())
-                    % this.revolutionDistance;
+                double value = data.getValue().doubleValue()
+                        % this.revolutionDistance;
                 value = value / this.revolutionDistance * 360;
-                current = i % x;
-                this.seriesNeedle[current].draw(g2, needleArea, value);
+                entry.needle.draw(g2, needleArea, value);
             }
         }
 
@@ -754,8 +775,13 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
         if (!Objects.equals(this.compassFont, that.compassFont)) {
             return false;
         }
-        if (!Arrays.equals(this.seriesNeedle, that.seriesNeedle)) {
+        if (this.series.length != that.series.length) {
             return false;
+        }
+        for (int i = 0; i < this.series.length; i++) {
+            if (!Objects.equals(this.series[i].needle, that.series[i].needle)) {
+                return false;
+            }
         }
         if (getRevolutionDistance() != that.getRevolutionDistance()) {
             return false;
@@ -791,13 +817,15 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
         if (this.rect1 != null) {
             clone.rect1 = (Rectangle2D) this.rect1.clone();
         }
-        clone.datasets = (ValueDataset[]) this.datasets.clone();
-        clone.seriesNeedle = (MeterNeedle[]) this.seriesNeedle.clone();
-
-        // clone share data sets => add the clone as listener to the dataset
-        for (int i = 0; i < this.datasets.length; ++i) {
-            if (clone.datasets[i] != null) {
-                clone.datasets[i].addChangeListener(clone);
+        clone.datasets = this.datasets.clone();
+        clone.series = new Series[this.series.length];
+        // The clone shares datasets and needles, but owns the series slots.
+        for (int i = 0; i < this.series.length; i++) {
+            Series entry = new Series(clone.datasets, i, this.series[i].needle);
+            clone.series[i] = entry;
+            ValueDataset dataset = entry.getDataset();
+            if (dataset != null) {
+                dataset.addChangeListener(clone);
             }
         }
         return clone;
@@ -837,7 +865,19 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
      * @throws IOException  if there is an I/O error.
      */
     private void writeObject(ObjectOutputStream stream) throws IOException {
-        stream.defaultWriteObject();
+        ObjectOutputStream.PutField fields = stream.putFields();
+        fields.put("drawBorder", this.drawBorder);
+        fields.put("labelType", this.labelType);
+        fields.put("revolutionDistance", this.revolutionDistance);
+        fields.put("compassFont", this.compassFont);
+        fields.put("datasets", this.datasets);
+        fields.put("labelFont", this.labelFont);
+        MeterNeedle[] needles = new MeterNeedle[this.series.length];
+        for (int i = 0; i < this.series.length; i++) {
+            needles[i] = this.series[i].needle;
+        }
+        fields.put("seriesNeedle", needles);
+        stream.writeFields();
         SerialUtils.writePaint(this.rosePaint, stream);
         SerialUtils.writePaint(this.roseCenterPaint, stream);
         SerialUtils.writePaint(this.roseHighlightPaint, stream);
@@ -853,7 +893,18 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
      */
     private void readObject(ObjectInputStream stream)
         throws IOException, ClassNotFoundException {
-        stream.defaultReadObject();
+        ObjectInputStream.GetField fields = stream.readFields();
+        this.drawBorder = fields.get("drawBorder", false);
+        this.labelType = fields.get("labelType", 0);
+        this.revolutionDistance = fields.get("revolutionDistance", 0.0);
+        this.compassFont = (Font) fields.get("compassFont", null);
+        this.datasets = (ValueDataset[]) fields.get("datasets", null);
+        this.labelFont = (Font) fields.get("labelFont", null);
+        MeterNeedle[] needles = (MeterNeedle[]) fields.get("seriesNeedle", null);
+        this.series = new Series[needles.length];
+        for (int i = 0; i < needles.length; i++) {
+            this.series[i] = new Series(this.datasets, i, needles[i]);
+        }
         this.rosePaint = SerialUtils.readPaint(stream);
         this.roseCenterPaint = SerialUtils.readPaint(stream);
         this.roseHighlightPaint = SerialUtils.readPaint(stream);

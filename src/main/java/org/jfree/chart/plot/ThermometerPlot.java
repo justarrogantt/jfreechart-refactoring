@@ -54,6 +54,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.ObjectStreamField;
 import java.io.Serializable;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
@@ -101,6 +102,29 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
 
     /** For serialization. */
     private static final long serialVersionUID = 4087093313147984390L;
+
+    /** Keep the matrix in the serial form used by previous releases. */
+    private static final ObjectStreamField[] serialPersistentFields = {
+        new ObjectStreamField("axisLocation", int.class),
+        new ObjectStreamField("bulbRadius", int.class),
+        new ObjectStreamField("columnRadius", int.class),
+        new ObjectStreamField("followDataInSubranges", boolean.class),
+        new ObjectStreamField("gap", int.class),
+        new ObjectStreamField("lowerBound", double.class),
+        new ObjectStreamField("showValueLines", boolean.class),
+        new ObjectStreamField("subrange", int.class),
+        new ObjectStreamField("subrangeIndicatorsVisible", boolean.class),
+        new ObjectStreamField("units", int.class),
+        new ObjectStreamField("upperBound", double.class),
+        new ObjectStreamField("useSubrangePaint", boolean.class),
+        new ObjectStreamField("valueLocation", int.class),
+        new ObjectStreamField("dataset", ValueDataset.class),
+        new ObjectStreamField("padding", RectangleInsets.class),
+        new ObjectStreamField("rangeAxis", ValueAxis.class),
+        new ObjectStreamField("subrangeInfo", double[][].class),
+        new ObjectStreamField("valueFont", Font.class),
+        new ObjectStreamField("valueFormat", NumberFormat.class)
+    };
 
     /** A constant for unit type 'None'. */
     public static final int UNITS_NONE = 0;
@@ -240,12 +264,77 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
     /** The display sub-range. */
     private int subrange = -1;
 
-    /** The start and end values for the subranges. */
-    private double[][] subrangeInfo = {
-        {0.0, 50.0, 0.0, 50.0},
-        {50.0, 75.0, 50.0, 75.0},
-        {75.0, 100.0, 75.0, 100.0}
+    /** Thresholds, display bounds and paints for each subrange. */
+    private transient Subrange[] subranges = {
+        new Subrange(new SubrangeBounds(0.0, 50.0, 0.0, 50.0), Color.GREEN),
+        new Subrange(new SubrangeBounds(50.0, 75.0, 50.0, 75.0), Color.ORANGE),
+        new Subrange(new SubrangeBounds(75.0, 100.0, 75.0, 100.0), Color.RED)
     };
+
+    private static final class Subrange {
+        private final SubrangeBounds bounds;
+        private Paint paint;
+
+        private Subrange(SubrangeBounds bounds, Paint paint) {
+            this.bounds = bounds;
+            this.paint = paint;
+        }
+    }
+
+    private static final class SubrangeBounds {
+        // The serialized matrix shares these rows across shallow clones.
+        private final double[] values;
+
+        private SubrangeBounds(double thresholdLow, double thresholdHigh,
+                double displayLow, double displayHigh) {
+            this(new double[] {thresholdLow, thresholdHigh, displayLow,
+                displayHigh});
+        }
+
+        private SubrangeBounds(double[] values) {
+            this.values = values;
+        }
+
+        private double thresholdLow() {
+            return this.values[RANGE_LOW];
+        }
+
+        private double thresholdHigh() {
+            return this.values[RANGE_HIGH];
+        }
+
+        private double displayLow() {
+            return this.values[DISPLAY_LOW];
+        }
+
+        private double displayHigh() {
+            return this.values[DISPLAY_HIGH];
+        }
+
+        private void setThresholds(double low, double high) {
+            this.values[RANGE_HIGH] = high;
+            this.values[RANGE_LOW] = low;
+        }
+
+        private void setDisplayBounds(double low, double high) {
+            this.values[DISPLAY_HIGH] = high;
+            this.values[DISPLAY_LOW] = low;
+        }
+
+        private boolean sameValues(SubrangeBounds other) {
+            return Arrays.equals(this.values, other.values);
+        }
+    }
+
+    private transient double[][] serializedSubrangeInfo = subrangeMatrix();
+
+    private double[][] subrangeMatrix() {
+        double[][] matrix = new double[this.subranges.length][];
+        for (int i = 0; i < this.subranges.length; i++) {
+            matrix[i] = this.subranges[i].bounds.values;
+        }
+        return matrix;
+    }
 
     /**
      * A flag that controls whether the axis range adjusts to the
@@ -258,10 +347,6 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      * the subranges.
      */
     private boolean useSubrangePaint = true;
-
-    /** Paint for each range */
-    private transient Paint[] subrangePaint = {Color.GREEN, Color.ORANGE,
-            Color.RED};
 
     /** A flag that controls whether the sub-range indicators are visible. */
     private boolean subrangeIndicatorsVisible = true;
@@ -752,8 +837,7 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      */
     public void setSubrange(int range, double low, double high) {
         if ((range >= 0) && (range < 3)) {
-            this.subrangeInfo[range][RANGE_HIGH] = high;
-            this.subrangeInfo[range][RANGE_LOW] = low;
+            this.subranges[range].bounds.setThresholds(low, high);
         }
     }
 
@@ -766,16 +850,14 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      */
     public void setDisplayRange(int range, double low, double high) {
 
-        if ((range >= 0) && (range < this.subrangeInfo.length)
+        if ((range >= 0) && (range < this.subranges.length)
             && isValidNumber(high) && isValidNumber(low)) {
 
             if (high > low) {
-                this.subrangeInfo[range][DISPLAY_HIGH] = high;
-                this.subrangeInfo[range][DISPLAY_LOW] = low;
+                this.subranges[range].bounds.setDisplayBounds(low, high);
             }
             else {
-                this.subrangeInfo[range][DISPLAY_HIGH] = low;
-                this.subrangeInfo[range][DISPLAY_LOW] = high;
+                this.subranges[range].bounds.setDisplayBounds(high, low);
             }
 
         }
@@ -792,8 +874,8 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      * @see #setSubrangePaint(int, Paint)
      */
     public Paint getSubrangePaint(int range) {
-        if ((range >= 0) && (range < this.subrangePaint.length)) {
-            return this.subrangePaint[range];
+        if ((range >= 0) && (range < this.subranges.length)) {
+            return this.subranges[range].paint;
         }
         else {
             return this.mercuryPaint;
@@ -811,8 +893,8 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      */
     public void setSubrangePaint(int range, Paint paint) {
         if ((range >= 0)
-                && (range < this.subrangePaint.length) && (paint != null)) {
-            this.subrangePaint[range] = paint;
+                && (range < this.subranges.length) && (paint != null)) {
+            this.subranges[range].paint = paint;
             fireChangeEvent();
         }
     }
@@ -1052,35 +1134,35 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
                 Range range = this.rangeAxis.getRange();
 
                 // draw start of normal range
-                double value = this.subrangeInfo[NORMAL][RANGE_LOW];
+                double value = this.subranges[NORMAL].bounds.thresholdLow();
                 if (range.contains(value)) {
                     double x = midX + getColumnRadius() + 2;
                     double y = this.rangeAxis.valueToJava2D(value, dataArea,
                             RectangleEdge.LEFT);
                     Line2D line = new Line2D.Double(x, y, x + 10, y);
-                    g2.setPaint(this.subrangePaint[NORMAL]);
+                    g2.setPaint(this.subranges[NORMAL].paint);
                     g2.draw(line);
                 }
 
                 // draw start of warning range
-                value = this.subrangeInfo[WARNING][RANGE_LOW];
+                value = this.subranges[WARNING].bounds.thresholdLow();
                 if (range.contains(value)) {
                     double x = midX + getColumnRadius() + 2;
                     double y = this.rangeAxis.valueToJava2D(value, dataArea,
                             RectangleEdge.LEFT);
                     Line2D line = new Line2D.Double(x, y, x + 10, y);
-                    g2.setPaint(this.subrangePaint[WARNING]);
+                    g2.setPaint(this.subranges[WARNING].paint);
                     g2.draw(line);
                 }
 
                 // draw start of critical range
-                value = this.subrangeInfo[CRITICAL][RANGE_LOW];
+                value = this.subranges[CRITICAL].bounds.thresholdLow();
                 if (range.contains(value)) {
                     double x = midX + getColumnRadius() + 2;
                     double y = this.rangeAxis.valueToJava2D(value, dataArea,
                             RectangleEdge.LEFT);
                     Line2D line = new Line2D.Double(x, y, x + 10, y);
-                    g2.setPaint(this.subrangePaint[CRITICAL]);
+                    g2.setPaint(this.subranges[CRITICAL].paint);
                     g2.draw(line);
                 }
             }
@@ -1230,8 +1312,8 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
     protected void setAxisRange() {
         if ((this.subrange >= 0) && (this.followDataInSubranges)) {
             this.rangeAxis.setRange(
-                    new Range(this.subrangeInfo[this.subrange][DISPLAY_LOW],
-                    this.subrangeInfo[this.subrange][DISPLAY_HIGH]));
+                    new Range(this.subranges[this.subrange].bounds.displayLow(),
+                    this.subranges[this.subrange].bounds.displayHigh()));
         }
         else {
             this.rangeAxis.setRange(this.lowerBound, this.upperBound);
@@ -1279,8 +1361,8 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      * @return A boolean.
      */
     private boolean inSubrange(int subrange, double value) {
-        return (value > this.subrangeInfo[subrange][RANGE_LOW]
-            && value <= this.subrangeInfo[subrange][RANGE_HIGH]);
+        return (value > this.subranges[subrange].bounds.thresholdLow()
+            && value <= this.subranges[subrange].bounds.thresholdHigh());
     }
 
     /**
@@ -1295,13 +1377,13 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
         if (this.useSubrangePaint) {
             double value = this.dataset.getValue().doubleValue();
             if (inSubrange(NORMAL, value)) {
-                result = this.subrangePaint[NORMAL];
+                result = this.subranges[NORMAL].paint;
             }
             else if (inSubrange(WARNING, value)) {
-                result = this.subrangePaint[WARNING];
+                result = this.subranges[WARNING].paint;
             }
             else if (inSubrange(CRITICAL, value)) {
-                result = this.subrangePaint[CRITICAL];
+                result = this.subranges[CRITICAL].paint;
             }
         }
         return result;
@@ -1377,8 +1459,13 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
         if (this.followDataInSubranges != that.followDataInSubranges) {
             return false;
         }
-        if (!equal(this.subrangeInfo, that.subrangeInfo)) {
+        if (this.subranges.length != that.subranges.length) {
             return false;
+        }
+        for (int i = 0; i < this.subranges.length; i++) {
+            if (!this.subranges[i].bounds.sameValues(that.subranges[i].bounds)) {
+                return false;
+            }
         }
         if (this.useSubrangePaint != that.useSubrangePaint) {
             return false;
@@ -1392,35 +1479,9 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
         if (this.gap != that.gap) {
             return false;
         }
-        for (int i = 0; i < this.subrangePaint.length; i++) {
-            if (!PaintUtils.equal(this.subrangePaint[i],
-                    that.subrangePaint[i])) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Tests two double[][] arrays for equality.
-     *
-     * @param array1  the first array ({@code null} permitted).
-     * @param array2  the second arrray ({@code null} permitted).
-     *
-     * @return A boolean.
-     */
-    private static boolean equal(double[][] array1, double[][] array2) {
-        if (array1 == null) {
-            return (array2 == null);
-        }
-        if (array2 == null) {
-            return false;
-        }
-        if (array1.length != array2.length) {
-            return false;
-        }
-        for (int i = 0; i < array1.length; i++) {
-            if (!Arrays.equals(array1[i], array2[i])) {
+        for (int i = 0; i < this.subranges.length; i++) {
+            if (!PaintUtils.equal(this.subranges[i].paint,
+                    that.subranges[i].paint)) {
                 return false;
             }
         }
@@ -1448,7 +1509,12 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
             clone.rangeAxis.addChangeListener(clone);
         }
         clone.valueFormat = (NumberFormat) this.valueFormat.clone();
-        clone.subrangePaint = (Paint[]) this.subrangePaint.clone();
+        clone.subranges = new Subrange[this.subranges.length];
+        for (int i = 0; i < this.subranges.length; i++) {
+            Subrange original = this.subranges[i];
+            // Bounds are shared by design, as in the original clone.
+            clone.subranges[i] = new Subrange(original.bounds, original.paint);
+        }
 
         return clone;
 
@@ -1462,7 +1528,27 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      * @throws IOException  if there is an I/O error.
      */
     private void writeObject(ObjectOutputStream stream) throws IOException {
-        stream.defaultWriteObject();
+        ObjectOutputStream.PutField fields = stream.putFields();
+        fields.put("axisLocation", this.axisLocation);
+        fields.put("bulbRadius", this.bulbRadius);
+        fields.put("columnRadius", this.columnRadius);
+        fields.put("followDataInSubranges", this.followDataInSubranges);
+        fields.put("gap", this.gap);
+        fields.put("lowerBound", this.lowerBound);
+        fields.put("showValueLines", this.showValueLines);
+        fields.put("subrange", this.subrange);
+        fields.put("subrangeIndicatorsVisible", this.subrangeIndicatorsVisible);
+        fields.put("units", this.units);
+        fields.put("upperBound", this.upperBound);
+        fields.put("useSubrangePaint", this.useSubrangePaint);
+        fields.put("valueLocation", this.valueLocation);
+        fields.put("dataset", this.dataset);
+        fields.put("padding", this.padding);
+        fields.put("rangeAxis", this.rangeAxis);
+        fields.put("subrangeInfo", this.serializedSubrangeInfo);
+        fields.put("valueFont", this.valueFont);
+        fields.put("valueFormat", this.valueFormat);
+        stream.writeFields();
         SerialUtils.writeStroke(this.thermometerStroke, stream);
         SerialUtils.writePaint(this.thermometerPaint, stream);
         SerialUtils.writePaint(this.valuePaint, stream);
@@ -1470,7 +1556,7 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
         SerialUtils.writeStroke(this.subrangeIndicatorStroke, stream);
         SerialUtils.writeStroke(this.rangeIndicatorStroke, stream);
         for (int i = 0; i < 3; i++) {
-            SerialUtils.writePaint(this.subrangePaint[i], stream);
+            SerialUtils.writePaint(this.subranges[i].paint, stream);
         }
     }
 
@@ -1484,16 +1570,38 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      */
     private void readObject(ObjectInputStream stream) throws IOException,
             ClassNotFoundException {
-        stream.defaultReadObject();
+        ObjectInputStream.GetField fields = stream.readFields();
+        this.axisLocation = fields.get("axisLocation", 0);
+        this.bulbRadius = fields.get("bulbRadius", 0);
+        this.columnRadius = fields.get("columnRadius", 0);
+        this.followDataInSubranges = fields.get("followDataInSubranges", false);
+        this.gap = fields.get("gap", 0);
+        this.lowerBound = fields.get("lowerBound", 0.0);
+        this.showValueLines = fields.get("showValueLines", false);
+        this.subrange = fields.get("subrange", 0);
+        this.subrangeIndicatorsVisible = fields.get("subrangeIndicatorsVisible", false);
+        this.units = fields.get("units", 0);
+        this.upperBound = fields.get("upperBound", 0.0);
+        this.useSubrangePaint = fields.get("useSubrangePaint", false);
+        this.valueLocation = fields.get("valueLocation", 0);
+        this.dataset = (ValueDataset) fields.get("dataset", null);
+        this.padding = (RectangleInsets) fields.get("padding", null);
+        this.rangeAxis = (ValueAxis) fields.get("rangeAxis", null);
+        this.serializedSubrangeInfo
+                = (double[][]) fields.get("subrangeInfo", null);
+        this.valueFont = (Font) fields.get("valueFont", null);
+        this.valueFormat = (NumberFormat) fields.get("valueFormat", null);
         this.thermometerStroke = SerialUtils.readStroke(stream);
         this.thermometerPaint = SerialUtils.readPaint(stream);
         this.valuePaint = SerialUtils.readPaint(stream);
         this.mercuryPaint = SerialUtils.readPaint(stream);
         this.subrangeIndicatorStroke = SerialUtils.readStroke(stream);
         this.rangeIndicatorStroke = SerialUtils.readStroke(stream);
-        this.subrangePaint = new Paint[3];
-        for (int i = 0; i < 3; i++) {
-            this.subrangePaint[i] = SerialUtils.readPaint(stream);
+        this.subranges = new Subrange[this.serializedSubrangeInfo.length];
+        for (int i = 0; i < this.subranges.length; i++) {
+            this.subranges[i] = new Subrange(
+                    new SubrangeBounds(this.serializedSubrangeInfo[i]),
+                    SerialUtils.readPaint(stream));
         }
         if (this.rangeAxis != null) {
             this.rangeAxis.addChangeListener(this);

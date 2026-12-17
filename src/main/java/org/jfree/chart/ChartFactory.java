@@ -803,23 +803,10 @@ public abstract class ChartFactory {
                     ItemLabelAnchor.OUTSIDE6, TextAnchor.TOP_CENTER);
             renderer.setDefaultNegativeItemLabelPosition(position2);
         }
-        if (tooltips) {
-            renderer.setDefaultToolTipGenerator(
-                    new StandardCategoryToolTipGenerator());
-        }
-        if (urls) {
-            renderer.setDefaultItemURLGenerator(
-                    new StandardCategoryURLGenerator());
-        }
-
-        CategoryPlot plot = new CategoryPlot(dataset, categoryAxis, valueAxis,
-                renderer);
-        plot.setOrientation(orientation);
-        JFreeChart chart = new JFreeChart(title, JFreeChart.DEFAULT_TITLE_FONT,
-                plot, legend);
-        currentTheme.apply(chart);
-        return chart;
-
+        CategoryDisplayOptions display = new CategoryDisplayOptions(legend,
+                tooltips, urls);
+        return createCategoryChart(title, dataset, categoryAxis, valueAxis,
+                renderer, orientation, display);
     }
 
     /**
@@ -877,23 +864,10 @@ public abstract class ChartFactory {
         ValueAxis valueAxis = new NumberAxis(rangeAxisLabel);
 
         StackedBarRenderer renderer = new StackedBarRenderer();
-        if (tooltips) {
-            renderer.setDefaultToolTipGenerator(
-                    new StandardCategoryToolTipGenerator());
-        }
-        if (urls) {
-            renderer.setDefaultItemURLGenerator(
-                    new StandardCategoryURLGenerator());
-        }
-
-        CategoryPlot plot = new CategoryPlot(dataset, categoryAxis, valueAxis,
-                renderer);
-        plot.setOrientation(orientation);
-        JFreeChart chart = new JFreeChart(title, JFreeChart.DEFAULT_TITLE_FONT,
-                plot, legend);
-        currentTheme.apply(chart);
-        return chart;
-
+        CategoryDisplayOptions display = new CategoryDisplayOptions(legend,
+                tooltips, urls);
+        return createCategoryChart(title, dataset, categoryAxis, valueAxis,
+                renderer, orientation, display);
     }
 
     /**
@@ -1095,11 +1069,21 @@ public abstract class ChartFactory {
         ValueAxis valueAxis = new NumberAxis(valueAxisLabel);
 
         LineAndShapeRenderer renderer = new LineAndShapeRenderer(true, false);
-        if (tooltips) {
+        CategoryDisplayOptions display = new CategoryDisplayOptions(legend,
+                tooltips, urls);
+        return createCategoryChart(title, dataset, categoryAxis, valueAxis,
+                renderer, orientation, display);
+    }
+
+    private static JFreeChart createCategoryChart(String title,
+            CategoryDataset dataset, CategoryAxis categoryAxis,
+            ValueAxis valueAxis, CategoryItemRenderer renderer,
+            PlotOrientation orientation, CategoryDisplayOptions display) {
+        if (display.tooltips) {
             renderer.setDefaultToolTipGenerator(
                     new StandardCategoryToolTipGenerator());
         }
-        if (urls) {
+        if (display.urls) {
             renderer.setDefaultItemURLGenerator(
                     new StandardCategoryURLGenerator());
         }
@@ -1107,12 +1091,24 @@ public abstract class ChartFactory {
                 renderer);
         plot.setOrientation(orientation);
         JFreeChart chart = new JFreeChart(title, JFreeChart.DEFAULT_TITLE_FONT,
-                plot, legend);
+                plot, display.legend);
         currentTheme.apply(chart);
         return chart;
+    }
 
-    }  
-        
+    private static final class CategoryDisplayOptions {
+        private final boolean legend;
+        private final boolean tooltips;
+        private final boolean urls;
+
+        private CategoryDisplayOptions(boolean legend, boolean tooltips,
+                boolean urls) {
+            this.legend = legend;
+            this.tooltips = tooltips;
+            this.urls = urls;
+        }
+    }
+
     /**
      * Creates a Gantt chart using the supplied attributes plus default values
      * where required.  The chart object returned by this method uses a
