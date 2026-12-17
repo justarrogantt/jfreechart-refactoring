@@ -282,15 +282,11 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
     /** A flag that controls whether range zooming is enabled. */
     private boolean rangeZoomable = false;
 
-    /**
-     * The zoom rectangle starting point (selected by the user with a mouse
-     * click).  This is a point on the screen, not the chart (which may have
-     * been scaled up or down to fit the panel).
-     */
-    private Point2D zoomPoint = null;
+    /** The most recent zoom click, retained for menu actions and serialization. */
+    private Point2D zoomPoint;
 
-    /** The zoom rectangle (selected by the user with the mouse). */
-    private transient Rectangle2D zoomRectangle = null;
+    /** The transient drag, created from the click anchor when dragging starts. */
+    private transient ZoomGesture zoomGesture;
 
     /** Controls if the zoom rectangle is drawn as an outline or filled. */
     private boolean fillZoomRectangle = true;
@@ -1526,15 +1522,9 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
 
         String command = event.getActionCommand();
 
-        // many of the zoom methods need a screen location - all we have is
-        // the zoomPoint, but it might be null.  Here we grab the x and y
-        // coordinates, or use defaults...
-        double screenX = -1.0;
-        double screenY = -1.0;
-        if (this.zoomPoint != null) {
-            screenX = this.zoomPoint.getX();
-            screenY = this.zoomPoint.getY();
-        }
+        Point2D anchor = this.zoomPoint;
+        double screenX = (anchor != null) ? anchor.getX() : -1.0;
+        double screenY = (anchor != null) ? anchor.getY() : -1.0;
 
         if (command.equals(PROPERTIES_COMMAND)) {
             doEditChartProperties();
@@ -1676,15 +1666,12 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
                 // method
             }
         }
-        else if (this.zoomRectangle == null) {
+        else if (this.zoomGesture == null || this.zoomGesture.area == null) {
             Rectangle2D screenDataArea = getScreenDataArea(e.getX(), e.getY());
-            if (screenDataArea != null) {
-                this.zoomPoint = getPointInRectangle(e.getX(), e.getY(),
-                        screenDataArea);
-            }
-            else {
-                this.zoomPoint = null;
-            }
+            this.zoomPoint = screenDataArea != null
+                    ? getPointInRectangle(e.getX(), e.getY(), screenDataArea)
+                    : null;
+            this.zoomGesture = null;
             if (e.isPopupTrigger()) {
                 if (this.popup != null) {
                     displayPopupMenu(e.getX(), e.getY());
@@ -1755,6 +1742,11 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
         if (this.zoomPoint == null) {
             return;
         }
+        ZoomGesture gesture = this.zoomGesture;
+        if (gesture == null) {
+            gesture = new ZoomGesture(this.zoomPoint);
+            this.zoomGesture = gesture;
+        }
         Graphics2D g2 = (Graphics2D) getGraphics();
 
         // erase the previous zoom rectangle (if any).  We only need to do
@@ -1775,26 +1767,26 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
             vZoom = this.rangeZoomable;
         }
         Rectangle2D scaledDataArea = getScreenDataArea(
-                (int) this.zoomPoint.getX(), (int) this.zoomPoint.getY());
+                (int) gesture.anchor.getX(), (int) gesture.anchor.getY());
         if (hZoom && vZoom) {
             // selected rectangle shouldn't extend outside the data area...
             double xmax = Math.min(e.getX(), scaledDataArea.getMaxX());
             double ymax = Math.min(e.getY(), scaledDataArea.getMaxY());
-            this.zoomRectangle = new Rectangle2D.Double(
-                    this.zoomPoint.getX(), this.zoomPoint.getY(),
-                    xmax - this.zoomPoint.getX(), ymax - this.zoomPoint.getY());
+            gesture.area = new Rectangle2D.Double(
+                    gesture.anchor.getX(), gesture.anchor.getY(),
+                    xmax - gesture.anchor.getX(), ymax - gesture.anchor.getY());
         }
         else if (hZoom) {
             double xmax = Math.min(e.getX(), scaledDataArea.getMaxX());
-            this.zoomRectangle = new Rectangle2D.Double(
-                    this.zoomPoint.getX(), scaledDataArea.getMinY(),
-                    xmax - this.zoomPoint.getX(), scaledDataArea.getHeight());
+            gesture.area = new Rectangle2D.Double(
+                    gesture.anchor.getX(), scaledDataArea.getMinY(),
+                    xmax - gesture.anchor.getX(), scaledDataArea.getHeight());
         }
         else if (vZoom) {
             double ymax = Math.min(e.getY(), scaledDataArea.getMaxY());
-            this.zoomRectangle = new Rectangle2D.Double(
-                    scaledDataArea.getMinX(), this.zoomPoint.getY(),
-                    scaledDataArea.getWidth(), ymax - this.zoomPoint.getY());
+            gesture.area = new Rectangle2D.Double(
+                    scaledDataArea.getMinX(), gesture.anchor.getY(),
+                    scaledDataArea.getWidth(), ymax - gesture.anchor.getY());
         }
 
         // Draw the new zoom rectangle...
@@ -1819,6 +1811,7 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
      */
     @Override
     public void mouseReleased(MouseEvent e) {
+        ZoomGesture gesture = this.zoomGesture;
 
         // if we've been panning, we need to reset now that the mouse is 
         // released...
@@ -1827,7 +1820,7 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
             setCursor(Cursor.getDefaultCursor());
         }
 
-        else if (this.zoomRectangle != null) {
+        else if (gesture != null && gesture.area != null) {
             boolean hZoom, vZoom;
             if (this.orientation == PlotOrientation.HORIZONTAL) {
                 hZoom = this.rangeZoomable;
@@ -1839,51 +1832,51 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
             }
 
             boolean zoomTrigger1 = hZoom && Math.abs(e.getX()
-                - this.zoomPoint.getX()) >= this.zoomTriggerDistance;
+                - gesture.anchor.getX()) >= this.zoomTriggerDistance;
             boolean zoomTrigger2 = vZoom && Math.abs(e.getY()
-                - this.zoomPoint.getY()) >= this.zoomTriggerDistance;
+                - gesture.anchor.getY()) >= this.zoomTriggerDistance;
             if (zoomTrigger1 || zoomTrigger2) {
-                if ((hZoom && (e.getX() < this.zoomPoint.getX()))
-                    || (vZoom && (e.getY() < this.zoomPoint.getY()))) {
+                if ((hZoom && (e.getX() < gesture.anchor.getX()))
+                    || (vZoom && (e.getY() < gesture.anchor.getY()))) {
                     restoreAutoBounds();
                 }
                 else {
                     double x, y, w, h;
                     Rectangle2D screenDataArea = getScreenDataArea(
-                            (int) this.zoomPoint.getX(),
-                            (int) this.zoomPoint.getY());
+                            (int) gesture.anchor.getX(),
+                            (int) gesture.anchor.getY());
                     double maxX = screenDataArea.getMaxX();
                     double maxY = screenDataArea.getMaxY();
                     // for mouseReleased event, (horizontalZoom || verticalZoom)
                     // will be true, so we can just test for either being false;
                     // otherwise both are true
                     if (!vZoom) {
-                        x = this.zoomPoint.getX();
+                        x = gesture.anchor.getX();
                         y = screenDataArea.getMinY();
-                        w = Math.min(this.zoomRectangle.getWidth(),
-                                maxX - this.zoomPoint.getX());
+                        w = Math.min(gesture.area.getWidth(),
+                                maxX - gesture.anchor.getX());
                         h = screenDataArea.getHeight();
                     }
                     else if (!hZoom) {
                         x = screenDataArea.getMinX();
-                        y = this.zoomPoint.getY();
+                        y = gesture.anchor.getY();
                         w = screenDataArea.getWidth();
-                        h = Math.min(this.zoomRectangle.getHeight(),
-                                maxY - this.zoomPoint.getY());
+                        h = Math.min(gesture.area.getHeight(),
+                                maxY - gesture.anchor.getY());
                     }
                     else {
-                        x = this.zoomPoint.getX();
-                        y = this.zoomPoint.getY();
-                        w = Math.min(this.zoomRectangle.getWidth(),
-                                maxX - this.zoomPoint.getX());
-                        h = Math.min(this.zoomRectangle.getHeight(),
-                                maxY - this.zoomPoint.getY());
+                        x = gesture.anchor.getX();
+                        y = gesture.anchor.getY();
+                        w = Math.min(gesture.area.getWidth(),
+                                maxX - gesture.anchor.getX());
+                        h = Math.min(gesture.area.getHeight(),
+                                maxY - gesture.anchor.getY());
                     }
                     Rectangle2D zoomArea = new Rectangle2D.Double(x, y, w, h);
                     zoom(zoomArea);
                 }
                 this.zoomPoint = null;
-                this.zoomRectangle = null;
+                this.zoomGesture = null;
             }
             else {
                 // erase the zoom rectangle
@@ -1896,7 +1889,7 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
                 }
                 g2.dispose();
                 this.zoomPoint = null;
-                this.zoomRectangle = null;
+                this.zoomGesture = null;
             }
 
         }
@@ -2211,9 +2204,8 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
             // axes...
             boolean savedNotify = plot.isNotify();
             plot.setNotify(false);
-            // we need to guard against this.zoomPoint being null
-            Point2D zp = (this.zoomPoint != null
-                    ? this.zoomPoint : new Point());
+            Point2D anchor = this.zoomPoint;
+            Point2D zp = (anchor != null) ? anchor : new Point();
             z.zoomDomainAxes(0.0, this.info.getPlotInfo(), zp);
             plot.setNotify(savedNotify);
         }
@@ -2231,9 +2223,8 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
             // axes...
             boolean savedNotify = plot.isNotify();
             plot.setNotify(false);
-            // we need to guard against this.zoomPoint being null
-            Point2D zp = (this.zoomPoint != null
-                    ? this.zoomPoint : new Point());
+            Point2D anchor = this.zoomPoint;
+            Point2D zp = (anchor != null) ? anchor : new Point();
             z.zoomRangeAxes(0.0, this.info.getPlotInfo(), zp);
             plot.setNotify(savedNotify);
         }
@@ -2408,18 +2399,19 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
      * @param xor  use XOR for drawing?
      */
     private void drawZoomRectangle(Graphics2D g2, boolean xor) {
-        if (this.zoomRectangle != null) {
+        ZoomGesture gesture = this.zoomGesture;
+        if (gesture != null && gesture.area != null) {
             if (xor) {
                  // Set XOR mode to draw the zoom rectangle
                 g2.setXORMode(Color.GRAY);
             }
             if (this.fillZoomRectangle) {
                 g2.setPaint(this.zoomFillPaint);
-                g2.fill(this.zoomRectangle);
+                g2.fill(gesture.area);
             }
             else {
                 g2.setPaint(this.zoomOutlinePaint);
-                g2.draw(this.zoomRectangle);
+                g2.draw(gesture.area);
             }
             if (xor) {
                 // Reset to the default 'overwrite' mode
@@ -3092,6 +3084,17 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
             SwingUtilities.updateComponentTreeUI(this.popup);
         }
         super.updateUI();
+    }
+
+    private static final class ZoomGesture {
+
+        private final Point2D anchor;
+
+        private Rectangle2D area;
+
+        private ZoomGesture(Point2D anchor) {
+            this.anchor = anchor;
+        }
     }
 
     /**

@@ -79,13 +79,11 @@ public class CombinedDomainXYPlot extends XYPlot
     /** Storage for the subplot references (possibly empty but never null). */
     private List<XYPlot> subplots;
 
+    /** Last layout needed only by subclasses that cache the axis-space hook. */
+    private transient Rectangle2D[] lastSubclassAreas;
+
     /** The gap between subplots. */
     private double gap = 5.0;
-
-    /** Temporary storage for the subplot areas. */
-    private transient Rectangle2D[] subplotAreas;
-    // TODO:  the subplot areas needs to be moved out of the plot into the plot
-    //        state
 
     /**
      * Default constructor.
@@ -348,6 +346,13 @@ public class CombinedDomainXYPlot extends XYPlot
             }
         }
 
+        calculateSubplotAreas(g2, plotArea, space, orientation, true);
+        return space;
+    }
+
+    private void calculateSubplotAreas(Graphics2D g2, Rectangle2D plotArea,
+            AxisSpace space, PlotOrientation orientation,
+            boolean reserveSubplotAxes) {
         Rectangle2D adjustedPlotArea = space.shrink(plotArea, null);
 
         // work out the maximum height or width of the non-shared axes...
@@ -357,7 +362,7 @@ public class CombinedDomainXYPlot extends XYPlot
             XYPlot sub = (XYPlot) this.subplots.get(i);
             totalWeight += sub.getWeight();
         }
-        this.subplotAreas = new Rectangle2D[n];
+        Rectangle2D[] subplotAreas = new Rectangle2D[n];
         double x = adjustedPlotArea.getX();
         double y = adjustedPlotArea.getY();
         double usableSize = 0.0;
@@ -374,24 +379,30 @@ public class CombinedDomainXYPlot extends XYPlot
             // calculate sub-plot area
             if (orientation == PlotOrientation.HORIZONTAL) {
                 double w = usableSize * plot.getWeight() / totalWeight;
-                this.subplotAreas[i] = new Rectangle2D.Double(x, y, w,
+                subplotAreas[i] = new Rectangle2D.Double(x, y, w,
                         adjustedPlotArea.getHeight());
                 x = x + w + this.gap;
             }
             else if (orientation == PlotOrientation.VERTICAL) {
                 double h = usableSize * plot.getWeight() / totalWeight;
-                this.subplotAreas[i] = new Rectangle2D.Double(x, y,
+                subplotAreas[i] = new Rectangle2D.Double(x, y,
                         adjustedPlotArea.getWidth(), h);
                 y = y + h + this.gap;
             }
 
-            AxisSpace subSpace = plot.calculateRangeAxisSpace(g2,
-                    this.subplotAreas[i], null);
-            space.ensureAtLeast(subSpace);
+            if (reserveSubplotAxes) {
+                AxisSpace subSpace = plot.calculateRangeAxisSpace(g2,
+                        subplotAreas[i], null);
+                space.ensureAtLeast(subSpace);
+            }
 
         }
 
-        return space;
+        if (!XYSubplotLayout.capture(this, subplotAreas)
+                && getClass() != CombinedDomainXYPlot.class) {
+            // A subclass can calculate and cache axis space outside draw().
+            this.lastSubclassAreas = subplotAreas;
+        }
     }
 
     /**
@@ -420,7 +431,25 @@ public class CombinedDomainXYPlot extends XYPlot
         insets.trim(area);
 
         setFixedRangeAxisSpaceForSubplots(null);
-        AxisSpace space = calculateAxisSpace(g2, area);
+        XYSubplotLayout layout = new XYSubplotLayout(this);
+        AxisSpace space = layout.calculate(() -> {
+            AxisSpace reserved = calculateAxisSpace(g2, area);
+            if (!layout.hasAreas() && !this.subplots.isEmpty()) {
+                // Legacy overrides can return cached space without calling super.
+                if (this.lastSubclassAreas != null) {
+                    layout.reuseAreas(this.lastSubclassAreas);
+                } else {
+                    PlotOrientation orientation = getOrientation();
+                    AxisSpace shared = XYSubplotLayout.sharedAxisSpace(reserved,
+                            orientation == PlotOrientation.HORIZONTAL);
+                    calculateSubplotAreas(g2, area, shared, orientation, false);
+                }
+            }
+            return reserved;
+        });
+        if (getClass() != CombinedDomainXYPlot.class && layout.hasAreas()) {
+            this.lastSubclassAreas = layout.getAreas();
+        }
         Rectangle2D dataArea = space.shrink(area, null);
 
         // set the width and height of non-shared axis of all sub-plots
@@ -444,7 +473,7 @@ public class CombinedDomainXYPlot extends XYPlot
                 subplotInfo = new PlotRenderingInfo(info.getOwner());
                 info.addSubplotInfo(subplotInfo);
             }
-            plot.draw(g2, this.subplotAreas[i], anchor, parentState,
+            plot.draw(g2, layout.getArea(i), anchor, parentState,
                     subplotInfo);
         }
 

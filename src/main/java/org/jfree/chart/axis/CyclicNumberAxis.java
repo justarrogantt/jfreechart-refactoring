@@ -51,6 +51,7 @@ import java.io.ObjectOutputStream;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 import org.jfree.chart.plot.Plot;
 import org.jfree.chart.plot.PlotRenderingInfo;
@@ -139,8 +140,6 @@ public class CyclicNumberAxis extends NumberAxis {
     /** The advance line paint. */
     protected transient Paint advanceLinePaint;
 
-    private transient boolean internalMarkerWhenTicksOverlap;
-    private transient Tick internalMarkerCycleBoundTick;
 
     /**
      * Creates a CycleNumberAxis with the given period.
@@ -402,6 +401,8 @@ public class CyclicNumberAxis extends NumberAxis {
             RectangleEdge edge) {
 
         List result = new java.util.ArrayList();
+        boolean overlappingTicks = false;
+        Tick cycleBoundTick = null;
 
         Font tickLabelFont = getTickLabelFont();
         g2.setFont(tickLabelFont);
@@ -468,7 +469,7 @@ public class CyclicNumberAxis extends NumberAxis {
                         lastTick.getText(), anchor, anchor,
                         lastTick.getAngle())
                     );
-                    this.internalMarkerWhenTicksOverlap = true;
+                    overlappingTicks = true;
                     anchor = isInverted()
                         ? TextAnchor.BOTTOM_RIGHT : TextAnchor.TOP_RIGHT;
                 }
@@ -487,7 +488,7 @@ public class CyclicNumberAxis extends NumberAxis {
                             lastTick.getText(), anchor, anchor,
                             lastTick.getAngle())
                         );
-                        this.internalMarkerWhenTicksOverlap = true;
+                        overlappingTicks = true;
                         anchor = isInverted()
                             ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;
                     }
@@ -505,7 +506,7 @@ public class CyclicNumberAxis extends NumberAxis {
                             lastTick.getText(), anchor, anchor,
                             lastTick.getAngle())
                         );
-                        this.internalMarkerWhenTicksOverlap = true;
+                        overlappingTicks = true;
                         anchor = isInverted()
                             ? TextAnchor.TOP_RIGHT : TextAnchor.TOP_LEFT;
                     }
@@ -518,7 +519,7 @@ public class CyclicNumberAxis extends NumberAxis {
                 rotationAnchor, angle
             );
             if (currentTickValue == cycleBound) {
-                this.internalMarkerCycleBoundTick = tick;
+                cycleBoundTick = tick;
             }
             result.add(tick);
             lastTick = tick;
@@ -535,6 +536,7 @@ public class CyclicNumberAxis extends NumberAxis {
 
         }
         this.boundMappedToLastCycle = boundMapping;
+        TickCalculation.capture(this, overlappingTicks, cycleBoundTick);
         return result;
 
     }
@@ -553,6 +555,8 @@ public class CyclicNumberAxis extends NumberAxis {
             RectangleEdge edge) {
 
         List result = new java.util.ArrayList();
+        boolean overlappingTicks = false;
+        Tick cycleBoundTick = null;
         result.clear();
 
         Font tickLabelFont = getTickLabelFont();
@@ -615,7 +619,7 @@ public class CyclicNumberAxis extends NumberAxis {
                             lastTick.getText(), anchor, anchor,
                             lastTick.getAngle())
                         );
-                        this.internalMarkerWhenTicksOverlap = true;
+                        overlappingTicks = true;
                         anchor = isInverted()
                             ? TextAnchor.BOTTOM_RIGHT : TextAnchor.BOTTOM_LEFT;
                     }
@@ -634,7 +638,7 @@ public class CyclicNumberAxis extends NumberAxis {
                             lastTick.getText(), anchor, anchor,
                             lastTick.getAngle())
                         );
-                        this.internalMarkerWhenTicksOverlap = true;
+                        overlappingTicks = true;
                         anchor = isInverted()
                             ? TextAnchor.BOTTOM_LEFT : TextAnchor.BOTTOM_RIGHT;
                     }
@@ -655,7 +659,7 @@ public class CyclicNumberAxis extends NumberAxis {
                             lastTick.getText(), anchor, anchor,
                             lastTick.getAngle())
                         );
-                        this.internalMarkerWhenTicksOverlap = true;
+                        overlappingTicks = true;
                         anchor = isInverted()
                             ? TextAnchor.TOP_RIGHT : TextAnchor.BOTTOM_RIGHT;
                     }
@@ -673,7 +677,7 @@ public class CyclicNumberAxis extends NumberAxis {
                             lastTick.getText(), anchor, anchor,
                             lastTick.getAngle())
                         );
-                        this.internalMarkerWhenTicksOverlap = true;
+                        overlappingTicks = true;
                         anchor = isInverted()
                             ? TextAnchor.TOP_LEFT : TextAnchor.BOTTOM_LEFT;
                     }
@@ -685,15 +689,11 @@ public class CyclicNumberAxis extends NumberAxis {
                 this.boundMappedToLastCycle, currentTickValue,
                 tickLabel, anchor, rotationAnchor, angle);
             if (currentTickValue == cycleBound) {
-                this.internalMarkerCycleBoundTick = tick;
+                cycleBoundTick = tick;
             }
             result.add(tick);
             lastTick = tick;
             lastY = y;
-
-            if (currentTickValue == cycleBound) {
-                this.internalMarkerCycleBoundTick = tick;
-            }
 
             currentTickValue += unit;
 
@@ -706,6 +706,7 @@ public class CyclicNumberAxis extends NumberAxis {
 
         }
         this.boundMappedToLastCycle = boundMapping;
+        TickCalculation.capture(this, overlappingTicks, cycleBoundTick);
         return result;
     }
 
@@ -960,12 +961,12 @@ public class CyclicNumberAxis extends NumberAxis {
     @Override
     protected AxisState drawTickMarksAndLabels(Graphics2D g2, double cursor,
             Rectangle2D plotArea, Rectangle2D dataArea, RectangleEdge edge) {
-        this.internalMarkerWhenTicksOverlap = false;
-        AxisState ret = super.drawTickMarksAndLabels(g2, cursor, plotArea,
-                dataArea, edge);
+        TickCalculation calculation = new TickCalculation(this);
+        AxisState ret = calculation.run(() -> super.drawTickMarksAndLabels(
+                g2, cursor, plotArea, dataArea, edge));
 
         // continue and separate the labels only if necessary
-        if (!this.internalMarkerWhenTicksOverlap) {
+        if (!calculation.overlappingTicks) {
             return ret;
         }
 
@@ -1064,15 +1065,16 @@ public class CyclicNumberAxis extends NumberAxis {
     public AxisSpace reserveSpace(Graphics2D g2, Plot plot,
             Rectangle2D plotArea, RectangleEdge edge, AxisSpace space) {
 
-        this.internalMarkerCycleBoundTick = null;
-        AxisSpace ret = super.reserveSpace(g2, plot, plotArea, edge, space);
-        if (this.internalMarkerCycleBoundTick == null) {
+        TickCalculation calculation = new TickCalculation(this);
+        AxisSpace ret = calculation.run(() -> super.reserveSpace(
+                g2, plot, plotArea, edge, space));
+        if (calculation.cycleBoundTick == null) {
             return ret;
         }
 
         FontMetrics fm = g2.getFontMetrics(getTickLabelFont());
         Rectangle2D r = TextUtils.getTextBounds(
-            this.internalMarkerCycleBoundTick.getText(), g2, fm
+            calculation.cycleBoundTick.getText(), g2, fm
         );
 
         if (RectangleEdge.isTopOrBottom(edge)) {
@@ -1094,6 +1096,52 @@ public class CyclicNumberAxis extends NumberAxis {
 
         return ret;
 
+    }
+
+    /**
+     * Carries tick metadata through the existing virtual tick refresh methods.
+     * Each drawing or space reservation owns its calculation.
+     */
+    private static final class TickCalculation {
+
+        private static final ThreadLocal<TickCalculation> CURRENT
+                = new ThreadLocal<>();
+
+        private final CyclicNumberAxis axis;
+
+        private boolean overlappingTicks;
+
+        private Tick cycleBoundTick;
+
+        private TickCalculation(CyclicNumberAxis axis) {
+            this.axis = axis;
+        }
+
+        private <T> T run(Supplier<T> operation) {
+            TickCalculation previous = CURRENT.get();
+            CURRENT.set(this);
+            try {
+                return operation.get();
+            }
+            finally {
+                if (previous == null) {
+                    CURRENT.remove();
+                } else {
+                    CURRENT.set(previous);
+                }
+            }
+        }
+
+        private static void capture(CyclicNumberAxis axis, boolean overlapping,
+                Tick boundary) {
+            TickCalculation current = CURRENT.get();
+            if (current != null && current.axis == axis) {
+                current.overlappingTicks |= overlapping;
+                if (boundary != null) {
+                    current.cycleBoundTick = boundary;
+                }
+            }
+        }
     }
 
     /**
