@@ -351,6 +351,10 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
     /** A map containing lists of markers for the range axes. */
     private Map<Integer, Collection<Marker>> backgroundRangeMarkers;
 
+    // The maps above remain the serialized storage for these views.
+    private transient CategoryMarkerStore<CategoryMarker> domainMarkers;
+    private transient CategoryMarkerStore<Marker> rangeMarkers;
+
     /**
      * A (possibly empty) list of annotations for the plot.  The list should
      * be initialised in the constructor and never allowed to be
@@ -476,6 +480,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
         this.backgroundDomainMarkers = new HashMap<>();
         this.foregroundRangeMarkers = new HashMap<>();
         this.backgroundRangeMarkers = new HashMap<>();
+        initMarkerStores();
 
         this.anchorValue = 0.0;
 
@@ -2201,23 +2206,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
             boolean notify) {
         Args.nullNotPermitted(marker, "marker");
         Args.nullNotPermitted(layer, "layer");
-        Collection markers;
-        if (layer == Layer.FOREGROUND) {
-            markers = this.foregroundDomainMarkers.get(index);
-            if (markers == null) {
-                markers = new java.util.ArrayList();
-                this.foregroundDomainMarkers.put(index, markers);
-            }
-            markers.add(marker);
-        } else if (layer == Layer.BACKGROUND) {
-            markers = this.backgroundDomainMarkers.get(index);
-            if (markers == null) {
-                markers = new java.util.ArrayList();
-                this.backgroundDomainMarkers.put(index, markers);
-            }
-            markers.add(marker);
-        }
-        marker.addChangeListener(this);
+        this.domainMarkers.add(index, marker, layer, this);
         if (notify) {
             fireChangeEvent();
         }
@@ -2230,24 +2219,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      * @see #clearRangeMarkers()
      */
     public void clearDomainMarkers() {
-        if (this.backgroundDomainMarkers != null) {
-            Set keys = this.backgroundDomainMarkers.keySet();
-            Iterator iterator = keys.iterator();
-            while (iterator.hasNext()) {
-                Integer key = (Integer) iterator.next();
-                clearDomainMarkers(key);
-            }
-            this.backgroundDomainMarkers.clear();
-        }
-        if (this.foregroundDomainMarkers != null) {
-            Set keys = this.foregroundDomainMarkers.keySet();
-            Iterator iterator = keys.iterator();
-            while (iterator.hasNext()) {
-                Integer key = (Integer) iterator.next();
-                clearDomainMarkers(key);
-            }
-            this.foregroundDomainMarkers.clear();
-        }
+        this.domainMarkers.clearAll(this::clearDomainMarkers);
         fireChangeEvent();
     }
 
@@ -2272,18 +2244,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      * @return A collection of markers (possibly {@code null}).
      */
     public Collection<CategoryMarker> getDomainMarkers(int index, Layer layer) {
-        Collection<CategoryMarker> result = null;
-        Integer key = index;
-        if (layer == Layer.FOREGROUND) {
-            result = this.foregroundDomainMarkers.get(key);
-        }
-        else if (layer == Layer.BACKGROUND) {
-            result = this.backgroundDomainMarkers.get(key);
-        }
-        if (result != null) {
-            result = Collections.unmodifiableCollection(result);
-        }
-        return result;
+        return this.domainMarkers.get(index, layer);
     }
 
     /**
@@ -2294,29 +2255,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      * @see #clearRangeMarkers(int)
      */
     public void clearDomainMarkers(int index) {
-        Integer key = index;
-        if (this.backgroundDomainMarkers != null) {
-            Collection markers = this.backgroundDomainMarkers.get(key);
-            if (markers != null) {
-                Iterator iterator = markers.iterator();
-                while (iterator.hasNext()) {
-                    Marker m = (Marker) iterator.next();
-                    m.removeChangeListener(this);
-                }
-                markers.clear();
-            }
-        }
-        if (this.foregroundDomainMarkers != null) {
-            Collection markers = this.foregroundDomainMarkers.get(key);
-            if (markers != null) {
-                Iterator iterator = markers.iterator();
-                while (iterator.hasNext()) {
-                    Marker m = (Marker) iterator.next();
-                    m.removeChangeListener(this);
-                }
-                markers.clear();
-            }
-        }
+        this.domainMarkers.clear(index, this);
         fireChangeEvent();
     }
 
@@ -2376,16 +2315,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      */
     public boolean removeDomainMarker(int index, Marker marker, Layer layer,
             boolean notify) {
-        ArrayList markers;
-        if (layer == Layer.FOREGROUND) {
-            markers = (ArrayList) this.foregroundDomainMarkers.get(index);
-        } else {
-            markers = (ArrayList) this.backgroundDomainMarkers.get(index);
-        }
-        if (markers == null) {
-            return false;
-        }
-        boolean removed = markers.remove(marker);
+        boolean removed = this.domainMarkers.remove(index, marker, layer);
         if (removed && notify) {
             fireChangeEvent();
         }
@@ -2455,23 +2385,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      */
     public void addRangeMarker(int index, Marker marker, Layer layer,
             boolean notify) {
-        Collection markers;
-        if (layer == Layer.FOREGROUND) {
-            markers = this.foregroundRangeMarkers.get(index);
-            if (markers == null) {
-                markers = new java.util.ArrayList();
-                this.foregroundRangeMarkers.put(index, markers);
-            }
-            markers.add(marker);
-        } else if (layer == Layer.BACKGROUND) {
-            markers = this.backgroundRangeMarkers.get(index);
-            if (markers == null) {
-                markers = new java.util.ArrayList();
-                this.backgroundRangeMarkers.put(index, markers);
-            }
-            markers.add(marker);
-        }
-        marker.addChangeListener(this);
+        this.rangeMarkers.add(index, marker, layer, this);
         if (notify) {
             fireChangeEvent();
         }
@@ -2484,24 +2398,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      * @see #clearDomainMarkers()
      */
     public void clearRangeMarkers() {
-        if (this.backgroundRangeMarkers != null) {
-            Set keys = this.backgroundRangeMarkers.keySet();
-            Iterator iterator = keys.iterator();
-            while (iterator.hasNext()) {
-                Integer key = (Integer) iterator.next();
-                clearRangeMarkers(key);
-            }
-            this.backgroundRangeMarkers.clear();
-        }
-        if (this.foregroundRangeMarkers != null) {
-            Set keys = this.foregroundRangeMarkers.keySet();
-            Iterator iterator = keys.iterator();
-            while (iterator.hasNext()) {
-                Integer key = (Integer) iterator.next();
-                clearRangeMarkers(key);
-            }
-            this.foregroundRangeMarkers.clear();
-        }
+        this.rangeMarkers.clearAll(this::clearRangeMarkers);
         fireChangeEvent();
     }
 
@@ -2528,17 +2425,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      * @return A collection of markers (possibly {@code null}).
      */
     public Collection<Marker> getRangeMarkers(int index, Layer layer) {
-        Collection<Marker> result = null;
-        if (layer == Layer.FOREGROUND) {
-            result = this.foregroundRangeMarkers.get(index);
-        }
-        else if (layer == Layer.BACKGROUND) {
-            result = this.backgroundRangeMarkers.get(index);
-        }
-        if (result != null) {
-            result = Collections.unmodifiableCollection(result);
-        }
-        return result;
+        return this.rangeMarkers.get(index, layer);
     }
 
     /**
@@ -2549,29 +2436,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
      * @see #clearDomainMarkers(int)
      */
     public void clearRangeMarkers(int index) {
-        Integer key = index;
-        if (this.backgroundRangeMarkers != null) {
-            Collection markers = this.backgroundRangeMarkers.get(key);
-            if (markers != null) {
-                Iterator iterator = markers.iterator();
-                while (iterator.hasNext()) {
-                    Marker m = (Marker) iterator.next();
-                    m.removeChangeListener(this);
-                }
-                markers.clear();
-            }
-        }
-        if (this.foregroundRangeMarkers != null) {
-            Collection markers = this.foregroundRangeMarkers.get(key);
-            if (markers != null) {
-                Iterator iterator = markers.iterator();
-                while (iterator.hasNext()) {
-                    Marker m = (Marker) iterator.next();
-                    m.removeChangeListener(this);
-                }
-                markers.clear();
-            }
-        }
+        this.rangeMarkers.clear(index, this);
         fireChangeEvent();
     }
 
@@ -2640,20 +2505,18 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
     public boolean removeRangeMarker(int index, Marker marker, Layer layer,
             boolean notify) {
         Args.nullNotPermitted(marker, "marker");
-        ArrayList markers;
-        if (layer == Layer.FOREGROUND) {
-            markers = (ArrayList) this.foregroundRangeMarkers.get(index);
-        } else {
-            markers = (ArrayList) this.backgroundRangeMarkers.get(index);
-        }
-        if (markers == null) {
-            return false;
-        }
-        boolean removed = markers.remove(marker);
+        boolean removed = this.rangeMarkers.remove(index, marker, layer);
         if (removed && notify) {
             fireChangeEvent();
         }
         return removed;
+    }
+
+    private void initMarkerStores() {
+        this.domainMarkers = new CategoryMarkerStore<>(
+                this.foregroundDomainMarkers, this.backgroundDomainMarkers);
+        this.rangeMarkers = new CategoryMarkerStore<>(
+                this.foregroundRangeMarkers, this.backgroundRangeMarkers);
     }
 
     /**
@@ -4818,6 +4681,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
                 this.foregroundRangeMarkers);
         clone.backgroundRangeMarkers = cloneMarkerMap(
                 this.backgroundRangeMarkers);
+        clone.initMarkerStores();
         if (this.fixedLegendItems != null) {
             clone.fixedLegendItems
                     = (LegendItemCollection) this.fixedLegendItems.clone();
@@ -4883,6 +4747,7 @@ public class CategoryPlot extends Plot implements ValueAxisPlot, Pannable,
         throws IOException, ClassNotFoundException {
 
         stream.defaultReadObject();
+        initMarkerStores();
         this.domainGridlineStroke = SerialUtils.readStroke(stream);
         this.domainGridlinePaint = SerialUtils.readPaint(stream);
         this.rangeGridlineStroke = SerialUtils.readStroke(stream);

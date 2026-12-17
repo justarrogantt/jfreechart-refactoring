@@ -72,7 +72,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -204,6 +203,10 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
      * (index = 0).
      */
     private Map<Integer, List<Integer>> datasetToRangeAxesMap;
+
+    // Retain the persisted maps above for compatibility with existing plots.
+    private transient DatasetAxisMapping domainDatasetAxes;
+    private transient DatasetAxisMapping rangeDatasetAxes;
 
     /** The origin point for the quadrants (if drawn). */
     private transient Point2D quadrantOrigin = new Point2D.Double(0.0, 0.0);
@@ -440,6 +443,7 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
 
         this.datasetToDomainAxesMap = new TreeMap<>();
         this.datasetToRangeAxesMap = new TreeMap<>();
+        initDatasetAxisMappings();
 
         this.annotations = new ArrayList<>();
 
@@ -1272,10 +1276,8 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
      * @param axisIndices  the axis indices ({@code null} permitted).
      */
     public void mapDatasetToDomainAxes(int index, List<Integer> axisIndices) {
-        Args.requireNonNegative(index, "index");
-        checkAxisIndices(axisIndices);
-        this.datasetToDomainAxesMap.put(index, new ArrayList<>(axisIndices));
-        // fake a dataset change event to update axes...
+        this.domainDatasetAxes.map(index, axisIndices);
+        // Notify the plot to update the affected axes.
         datasetChanged(new DatasetChangeEvent(this, getDataset(index)));
     }
 
@@ -1303,38 +1305,16 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
      * @param axisIndices  the axis indices ({@code null} permitted).
      */
     public void mapDatasetToRangeAxes(int index, List<Integer> axisIndices) {
-        Args.requireNonNegative(index, "index");
-        checkAxisIndices(axisIndices);
-        this.datasetToRangeAxesMap.put(index, new ArrayList<>(axisIndices));
-        // fake a dataset change event to update axes...
+        this.rangeDatasetAxes.map(index, axisIndices);
+        // Notify the plot to update the affected axes.
         datasetChanged(new DatasetChangeEvent(this, getDataset(index)));
     }
 
-    /**
-     * This method is used to perform argument checking on the list of
-     * axis indices passed to mapDatasetToDomainAxes() and
-     * mapDatasetToRangeAxes().
-     *
-     * @param indices  the list of indices ({@code null} permitted).
-     */
-    private void checkAxisIndices(List<Integer> indices) {
-        // axisIndices can be:
-        // 1.  null;
-        // 2.  non-empty, containing only Integer objects that are unique.
-        if (indices == null) {
-            return;  // OK
-        }
-        int count = indices.size();
-        if (count == 0) {
-            throw new IllegalArgumentException("Empty list not permitted.");
-        }
-        Set<Integer> set = new HashSet<>();
-        for (Integer item : indices) {
-            if (set.contains(item)) {
-                throw new IllegalArgumentException("Indices must be unique.");
-            }
-            set.add(item);
-        }
+    private void initDatasetAxisMappings() {
+        this.domainDatasetAxes = new DatasetAxisMapping(
+                this.datasetToDomainAxesMap);
+        this.rangeDatasetAxes = new DatasetAxisMapping(
+                this.datasetToRangeAxesMap);
     }
 
     /**
@@ -3494,18 +3474,7 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
      * @return The axis.
      */
     public ValueAxis getDomainAxisForDataset(int index) {
-        Args.requireNonNegative(index, "index");
-        ValueAxis valueAxis;
-        List<Integer> axisIndices = this.datasetToDomainAxesMap.get(index);
-        if (axisIndices != null) {
-            // the first axis in the list is used for data <--> Java2D
-            Integer axisIndex = axisIndices.get(0);
-            valueAxis = getDomainAxis(axisIndex);
-        }
-        else {
-            valueAxis = getDomainAxis(0);
-        }
-        return valueAxis;
+        return getDomainAxis(this.domainDatasetAxes.primaryAxisFor(index));
     }
 
     /**
@@ -3516,18 +3485,7 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
      * @return The axis.
      */
     public ValueAxis getRangeAxisForDataset(int index) {
-        Args.requireNonNegative(index, "index");
-        ValueAxis valueAxis;
-        List<Integer> axisIndices = this.datasetToRangeAxesMap.get(index);
-        if (axisIndices != null) {
-            // the first axis in the list is used for data <--> Java2D
-            Integer axisIndex = axisIndices.get(0);
-            valueAxis = getRangeAxis(axisIndex);
-        }
-        else {
-            valueAxis = getRangeAxis(0);
-        }
-        return valueAxis;
+        return getRangeAxis(this.rangeDatasetAxes.primaryAxisFor(index));
     }
 
     /**
@@ -3983,22 +3941,7 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
      * @return A list of datasets.
      */
     private List<XYDataset> getDatasetsMappedToDomainAxis(Integer axisIndex) {
-        Args.nullNotPermitted(axisIndex, "axisIndex");
-        List<XYDataset> result = new ArrayList<>();
-        for (Entry<Integer, XYDataset> entry : this.datasets.entrySet()) {
-            int index = entry.getKey();
-            List<Integer> mappedAxes = this.datasetToDomainAxesMap.get(index);
-            if (mappedAxes == null) {
-                if (axisIndex.equals(ZERO)) {
-                    result.add(entry.getValue());
-                }
-            } else {
-                if (mappedAxes.contains(axisIndex)) {
-                    result.add(entry.getValue());
-                }
-            }
-        }
-        return result;
+        return this.domainDatasetAxes.datasetsFor(axisIndex, this.datasets);
     }
 
     /**
@@ -4010,22 +3953,7 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
      * @return A list of datasets.
      */
     private List<XYDataset> getDatasetsMappedToRangeAxis(Integer axisIndex) {
-        Args.nullNotPermitted(axisIndex, "axisIndex");
-        List<XYDataset> result = new ArrayList<>();
-        for (Entry<Integer, XYDataset> entry : this.datasets.entrySet()) {
-            int index = entry.getKey();
-            List<Integer> mappedAxes = this.datasetToRangeAxesMap.get(index);
-            if (mappedAxes == null) {
-                if (axisIndex.equals(ZERO)) {
-                    result.add(entry.getValue());
-                }
-            } else {
-                if (mappedAxes.contains(axisIndex)) {
-                    result.add(entry.getValue());
-                }
-            }
-        }
-        return result;
+        return this.rangeDatasetAxes.datasetsFor(axisIndex, this.datasets);
     }
 
     /**
@@ -5219,6 +5147,7 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
         clone.datasetToDomainAxesMap.putAll(this.datasetToDomainAxesMap);
         clone.datasetToRangeAxesMap = new TreeMap();
         clone.datasetToRangeAxesMap.putAll(this.datasetToRangeAxesMap);
+        clone.initDatasetAxisMappings();
 
         clone.renderers = CloneUtils.cloneMapValues(this.renderers);
         for (XYItemRenderer renderer : clone.renderers.values()) {
@@ -5300,6 +5229,7 @@ public class XYPlot extends Plot implements ValueAxisPlot, Pannable, Zoomable,
         throws IOException, ClassNotFoundException {
 
         stream.defaultReadObject();
+        initDatasetAxisMappings();
         this.domainGridlineStroke = SerialUtils.readStroke(stream);
         this.domainGridlinePaint = SerialUtils.readPaint(stream);
         this.rangeGridlineStroke = SerialUtils.readStroke(stream);
