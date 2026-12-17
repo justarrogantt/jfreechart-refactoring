@@ -56,6 +56,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.util.EnumSet;
 
 import org.jfree.chart.LegendItem;
 import org.jfree.chart.axis.ValueAxis;
@@ -108,6 +109,29 @@ public class StandardXYItemRenderer extends AbstractXYItemRenderer
 
     /** Constant for the type of rendering (discontinuous lines). */
     public static final int DISCONTINUOUS_LINES = LINES | DISCONTINUOUS;
+
+    private enum RenderOption {
+        SHAPES(StandardXYItemRenderer.SHAPES),
+        LINES(StandardXYItemRenderer.LINES),
+        IMAGES(StandardXYItemRenderer.IMAGES),
+        DISCONTINUOUS(StandardXYItemRenderer.DISCONTINUOUS);
+
+        private final int flag;
+
+        RenderOption(int flag) {
+            this.flag = flag;
+        }
+
+        static EnumSet<RenderOption> fromFlags(int flags) {
+            EnumSet<RenderOption> options = EnumSet.noneOf(RenderOption.class);
+            for (RenderOption option : values()) {
+                if ((flags & option.flag) != 0) {
+                    options.add(option);
+                }
+            }
+            return options;
+        }
+    }
 
     /** A flag indicating whether shapes are drawn at each XY point. */
     private boolean baseShapesVisible;
@@ -196,18 +220,11 @@ public class StandardXYItemRenderer extends AbstractXYItemRenderer
         super();
         setDefaultToolTipGenerator(toolTipGenerator);
         setURLGenerator(urlGenerator);
-        if ((type & SHAPES) != 0) {
-            this.baseShapesVisible = true;
-        }
-        if ((type & LINES) != 0) {
-            this.plotLines = true;
-        }
-        if ((type & IMAGES) != 0) {
-            this.plotImages = true;
-        }
-        if ((type & DISCONTINUOUS) != 0) {
-            this.plotDiscontinuous = true;
-        }
+        EnumSet<RenderOption> options = RenderOption.fromFlags(type);
+        this.baseShapesVisible = options.contains(RenderOption.SHAPES);
+        this.plotLines = options.contains(RenderOption.LINES);
+        this.plotImages = options.contains(RenderOption.IMAGES);
+        this.plotDiscontinuous = options.contains(RenderOption.DISCONTINUOUS);
 
         this.seriesShapesFilled = new BooleanList();
         this.baseShapesFilled = true;

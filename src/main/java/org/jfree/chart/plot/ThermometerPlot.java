@@ -142,6 +142,30 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
     protected static final String[] UNITS = {"", "\u00B0F", "\u00B0C",
             "\u00B0K"};
 
+    private enum DisplayUnit {
+        NONE(UNITS_NONE),
+        FAHRENHEIT(UNITS_FAHRENHEIT),
+        CELSIUS(UNITS_CELCIUS),
+        KELVIN(UNITS_KELVIN);
+
+        private static final DisplayUnit[] BY_CODE = {
+            NONE, FAHRENHEIT, CELSIUS, KELVIN
+        };
+        private final int code;
+
+        DisplayUnit(int code) {
+            this.code = code;
+        }
+
+        static DisplayUnit forCode(int code) {
+            return code >= 0 && code < BY_CODE.length ? BY_CODE[code] : null;
+        }
+
+        static String labelForCode(int code) {
+            return UNITS[BY_CODE[code].code];
+        }
+    }
+
     /** Index for low value in subrangeInfo matrix. */
     protected static final int RANGE_LOW = 0;
 
@@ -213,7 +237,7 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
     /** Paint for drawing the thermometer */
     private transient Paint thermometerPaint = Color.BLACK;
 
-    /** The display units */
+    /** The legacy display unit code, retained in the serialized form. */
     private int units = UNITS_CELCIUS;
 
     /** The value label position. */
@@ -548,11 +572,10 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
      * @see #getUnits()
      */
     public void setUnits(int u) {
-        if ((u >= 0) && (u < UNITS.length)) {
-            if (this.units != u) {
-                this.units = u;
-                fireChangeEvent();
-            }
+        DisplayUnit unit = DisplayUnit.forCode(u);
+        if (unit != null && this.units != unit.code) {
+            this.units = unit.code;
+            fireChangeEvent();
         }
     }
 
@@ -1146,10 +1169,11 @@ public class ThermometerPlot extends Plot implements ValueAxisPlot,
 
         //  draw units indicator
         metrics = g2.getFontMetrics();
+        String unitLabel = DisplayUnit.labelForCode(this.units);
         int tickX1 = midX - getColumnRadius() - getGap() * 2
-                     - metrics.stringWidth(UNITS[this.units]);
+                     - metrics.stringWidth(unitLabel);
         if (tickX1 > area.getMinX()) {
-            g2.drawString(UNITS[this.units], tickX1,
+            g2.drawString(unitLabel, tickX1,
                     (int) (area.getMinY() + 20));
         }
 

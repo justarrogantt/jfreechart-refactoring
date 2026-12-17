@@ -293,11 +293,12 @@ public class ClusteredXYBarRenderer extends XYBarRenderer
                 barBase = RectangleEdge.TOP;
             }
         }
-        if (pass == 0 && getShadowsVisible()) {
+        XYBarRenderPass renderPass = XYBarRenderPass.fromIndex(pass);
+        if (renderPass == XYBarRenderPass.SHADOW && getShadowsVisible()) {
             getBarPainter().paintBarShadow(g2, this, series, item, bar, barBase,
                 !getUseYInterval());
         }
-        if (pass == 1) {
+        if (renderPass == XYBarRenderPass.BAR) {
             getBarPainter().paintBar(g2, this, series, item, bar, barBase);
 
             if (isItemLabelVisible(series, item)) {

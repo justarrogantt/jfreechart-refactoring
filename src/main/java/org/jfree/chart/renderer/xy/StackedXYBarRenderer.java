@@ -139,7 +139,7 @@ public class StackedXYBarRenderer extends XYBarRenderer {
      * second, and item labels are drawn in the third pass so that
      * they always appear in front of all the bars).
      *
-     * @return {@code 2}.
+     * @return {@code 3}.
      */
     @Override
     public int getPassCount() {
@@ -349,13 +349,14 @@ public class StackedXYBarRenderer extends XYBarRenderer {
             }
         }
 
-        if (pass == 0) {
+        XYBarRenderPass renderPass = XYBarRenderPass.fromIndex(pass);
+        if (renderPass == XYBarRenderPass.SHADOW) {
             if (getShadowsVisible()) {
                 getBarPainter().paintBarShadow(g2, this, series, item, bar,
                         barBase, false);
             }
         }
-        else if (pass == 1) {
+        else if (renderPass == XYBarRenderPass.BAR) {
             getBarPainter().paintBar(g2, this, series, item, bar, barBase);
 
             // add an entity for the item...
@@ -368,7 +369,7 @@ public class StackedXYBarRenderer extends XYBarRenderer {
                 }
             }
         }
-        else if (pass == 2) {
+        else if (renderPass == XYBarRenderPass.LABEL) {
             // handle item label drawing, now that we know all the bars have
             // been drawn...
             if (isItemLabelVisible(series, item)) {
