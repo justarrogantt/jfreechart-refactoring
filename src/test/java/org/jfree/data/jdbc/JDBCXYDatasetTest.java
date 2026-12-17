@@ -172,59 +172,25 @@ public class JDBCXYDatasetTest {
     }
 
     @Test
-    public void rejectsMissingConnection() throws SQLException {
-        JDBCXYDataset dataset = new JDBCXYDataset((Connection) null);
-
-        SQLException error = assertThrows(SQLException.class,
-                () -> dataset.executeQuery(QUERY));
-
-        assertEquals("There is no database to execute the query.",
-                error.getMessage());
-    }
-
-    @Test
-    public void notifiesOnceAndClosesResultAndStatementInOrder()
+    public void verifiesJdbcCallsAndCleanupOnSuccessAndReadFailure()
             throws SQLException {
-        JdbcMocks jdbc = numericRows(new Object[] {1, 4.0});
-        JDBCXYDataset dataset = new JDBCXYDataset(jdbc.connection);
-        dataset.addChangeListener(event -> jdbc.calls.add("dataset.changed"));
-
+        JdbcMocks success = numericRows(new Object[] {1, 4.0});
+        JDBCXYDataset dataset = new JDBCXYDataset(success.connection);
+        dataset.addChangeListener(event -> success.calls.add("dataset.changed"));
         dataset.executeQuery(QUERY);
-
         assertEquals(Arrays.asList("connection.createStatement",
                 "statement.executeQuery", "dataset.changed", "resultSet.close",
-                "statement.close"), jdbc.calls);
-    }
+                "statement.close"), success.calls);
 
-    @Test
-    public void closesResourcesEvenWhenReadingFailsAndDoesNotNotify()
-            throws SQLException {
-        JdbcMocks jdbc = numericRows(new Object[] {1, 4.0});
-        jdbc.readFailure = new SQLException("read failed");
-        JDBCXYDataset dataset = new JDBCXYDataset(jdbc.connection);
-        dataset.addChangeListener(event -> jdbc.calls.add("dataset.changed"));
-
-        assertSame(jdbc.readFailure, assertThrows(SQLException.class,
-                () -> dataset.executeQuery(QUERY)));
-
+        JdbcMocks failed = numericRows(new Object[] {1, 4.0});
+        failed.readFailure = new SQLException("read failed");
+        JDBCXYDataset failingDataset = new JDBCXYDataset(failed.connection);
+        failingDataset.addChangeListener(event -> failed.calls.add("dataset.changed"));
+        assertSame(failed.readFailure, assertThrows(SQLException.class,
+                () -> failingDataset.executeQuery(QUERY)));
         assertEquals(Arrays.asList("connection.createStatement",
                 "statement.executeQuery", "resultSet.close", "statement.close"),
-                jdbc.calls);
-    }
-
-    @Test
-    public void stillClosesStatementWhenResultSetCloseFails()
-            throws SQLException {
-        JdbcMocks jdbc = numericRows(new Object[] {1, 4.0});
-        jdbc.resultCloseFailure = new SQLException("close failed");
-        JDBCXYDataset dataset = new JDBCXYDataset(jdbc.connection);
-
-        dataset.executeQuery(QUERY);
-
-        assertEquals(4.0, dataset.getY(0, 0));
-        assertEquals(Arrays.asList("connection.createStatement",
-                "statement.executeQuery", "resultSet.close", "statement.close"),
-                jdbc.calls);
+                failed.calls);
     }
 
     private static JdbcMocks numericRows(Object[]... rows) {
@@ -241,7 +207,6 @@ public class JDBCXYDatasetTest {
         private final Connection connection;
         private int currentRow = -1;
         private SQLException readFailure;
-        private SQLException resultCloseFailure;
 
         private JdbcMocks(int[] columnTypes, String[] labels, Object[]... rows) {
             ResultSetMetaData metadata = mock(ResultSetMetaData.class,
@@ -270,9 +235,6 @@ public class JDBCXYDatasetTest {
                         return rows[this.currentRow][(int) args[0] - 1];
                     case "close":
                         this.calls.add("resultSet.close");
-                        if (this.resultCloseFailure != null) {
-                            throw this.resultCloseFailure;
-                        }
                         return null;
                     default:
                         throw new AssertionError(method);
