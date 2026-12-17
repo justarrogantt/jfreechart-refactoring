@@ -52,9 +52,6 @@ import java.io.PrintWriter;
 import org.jfree.chart.encoders.EncoderUtil;
 import org.jfree.chart.encoders.ImageFormat;
 import org.jfree.chart.imagemap.ImageMapUtils;
-import org.jfree.chart.imagemap.OverLIBToolTipTagFragmentGenerator;
-import org.jfree.chart.imagemap.StandardToolTipTagFragmentGenerator;
-import org.jfree.chart.imagemap.StandardURLTagFragmentGenerator;
 import org.jfree.chart.imagemap.ToolTipTagFragmentGenerator;
 import org.jfree.chart.imagemap.URLTagFragmentGenerator;
 import org.jfree.chart.util.Args;
@@ -610,18 +607,7 @@ public abstract class ChartUtils {
             ChartRenderingInfo info, boolean useOverLibForToolTips)
             throws IOException {
 
-        ToolTipTagFragmentGenerator toolTipTagFragmentGenerator;
-        if (useOverLibForToolTips) {
-            toolTipTagFragmentGenerator
-                    = new OverLIBToolTipTagFragmentGenerator();
-        }
-        else {
-            toolTipTagFragmentGenerator
-                    = new StandardToolTipTagFragmentGenerator();
-        }
-        ImageMapUtils.writeImageMap(writer, name, info,
-                toolTipTagFragmentGenerator,
-                new StandardURLTagFragmentGenerator());
+        ImageMapUtils.writeImageMap(writer, name, info, useOverLibForToolTips);
 
     }
 
@@ -646,8 +632,8 @@ public abstract class ChartUtils {
             URLTagFragmentGenerator urlTagFragmentGenerator)
             throws IOException {
 
-        writer.println(ImageMapUtils.getImageMap(name, info,
-                toolTipTagFragmentGenerator, urlTagFragmentGenerator));
+        ImageMapUtils.writeImageMap(writer, name, info,
+                toolTipTagFragmentGenerator, urlTagFragmentGenerator);
     }
 
     /**
@@ -662,9 +648,7 @@ public abstract class ChartUtils {
      * @return The map tag.
      */
     public static String getImageMap(String name, ChartRenderingInfo info) {
-        return ImageMapUtils.getImageMap(name, info,
-                new StandardToolTipTagFragmentGenerator(),
-                new StandardURLTagFragmentGenerator());
+        return ImageMapUtils.getImageMap(name, info);
     }
 
     /**

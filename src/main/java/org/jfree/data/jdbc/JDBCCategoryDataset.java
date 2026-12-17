@@ -44,7 +44,6 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Types;
 
 import org.jfree.data.category.CategoryDataset;
 import org.jfree.data.category.DefaultCategoryDataset;
@@ -209,61 +208,15 @@ public class JDBCCategoryDataset extends DefaultCategoryDataset {
                     Comparable columnKey = metaData.getColumnName(column);
                     int columnType = metaData.getColumnType(column);
 
-                    switch (columnType) {
-                        case Types.TINYINT:
-                        case Types.SMALLINT:
-                        case Types.INTEGER:
-                        case Types.BIGINT:
-                        case Types.FLOAT:
-                        case Types.DOUBLE:
-                        case Types.DECIMAL:
-                        case Types.NUMERIC:
-                        case Types.REAL: {
-                            Number value = (Number) resultSet.getObject(column);
-                            if (this.transpose) {
-                                setValue(value, columnKey, rowKey);
-                            }
-                            else {
-                                setValue(value, rowKey, columnKey);
-                            }
-                            break;
-                        }
-                        case Types.DATE:
-                        case Types.TIME:
-                        case Types.TIMESTAMP: {
-                            Date date = (Date) resultSet.getObject(column);
-                            Number value = date.getTime();
-                            if (this.transpose) {
-                                setValue(value, columnKey, rowKey);
-                            }
-                            else {
-                                setValue(value, rowKey, columnKey);
-                            }
-                            break;
-                        }
-                        case Types.CHAR:
-                        case Types.VARCHAR:
-                        case Types.LONGVARCHAR: {
-                            String string
-                                = (String) resultSet.getObject(column);
-                            try {
-                                Number value = Double.valueOf(string);
+                    JDBCCategoryValueReader.read(resultSet, column, columnType,
+                            value -> {
                                 if (this.transpose) {
                                     setValue(value, columnKey, rowKey);
                                 }
                                 else {
                                     setValue(value, rowKey, columnKey);
                                 }
-                            }
-                            catch (NumberFormatException e) {
-                                // suppress (value defaults to null)
-                            }
-                            break;
-                        }
-                        default:
-                            // not a value, can't use it (defaults to null)
-                            break;
-                    }
+                            });
                 }
             }
 
