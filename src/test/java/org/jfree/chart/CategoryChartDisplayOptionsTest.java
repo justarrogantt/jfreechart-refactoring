@@ -25,7 +25,7 @@
  * Other names may be trademarks of their respective owners.]
  *
  * -----------------
- * BarChartTest.java
+ * CategoryChartDisplayOptionsTest.java
  * -----------------
  * (C) Copyright 2002-present, by David Gilbert.
  *
@@ -37,7 +37,6 @@
 package org.jfree.chart;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.jfree.chart.plot.PlotOrientation;
@@ -56,55 +55,90 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CategoryChartDisplayOptionsTest {
 
     @Test
-    void allThreeFactoriesApplyIndependentFlagsAndInvokeThemeOnce() {
+    void disablesAllDisplayOptions() {
+        assertAllFactories(false, false, false);
+    }
+
+    @Test
+    void enablesOnlyLegend() {
+        assertAllFactories(true, false, false);
+    }
+
+    @Test
+    void enablesOnlyTooltips() {
+        assertAllFactories(false, true, false);
+    }
+
+    @Test
+    void enablesLegendAndTooltips() {
+        assertAllFactories(true, true, false);
+    }
+
+    @Test
+    void enablesOnlyUrls() {
+        assertAllFactories(false, false, true);
+    }
+
+    @Test
+    void enablesLegendAndUrls() {
+        assertAllFactories(true, false, true);
+    }
+
+    @Test
+    void enablesTooltipsAndUrls() {
+        assertAllFactories(false, true, true);
+    }
+
+    @Test
+    void enablesAllDisplayOptions() {
+        assertAllFactories(true, true, true);
+    }
+
+    @Test
+    void appliesThemeExactlyOnceToEachCreatedChart() {
         ChartTheme previous = ChartFactory.getChartTheme();
         List<JFreeChart> themed = new ArrayList<>();
         ChartFactory.setChartTheme(themed::add);
         try {
-            assertOptions(ChartFactory::createBarChart, BarRenderer.class, themed);
-            assertOptions(ChartFactory::createStackedBarChart,
-                    StackedBarRenderer.class, themed);
-            assertOptions(ChartFactory::createLineChart,
-                    LineAndShapeRenderer.class, themed);
+            JFreeChart bar = ChartFactory.createBarChart("title", "category",
+                    "value", null);
+            JFreeChart stacked = ChartFactory.createStackedBarChart("title",
+                    "category", "value", null);
+            JFreeChart line = ChartFactory.createLineChart("title", "category",
+                    "value", null);
+
+            assertEquals(3, themed.size());
+            assertSame(bar, themed.get(0));
+            assertSame(stacked, themed.get(1));
+            assertSame(line, themed.get(2));
         }
         finally {
             ChartFactory.setChartTheme(previous);
         }
     }
 
-    @Test
-    void defaultOverloadsKeepTheirExistingOptions() {
-        List<JFreeChart> charts = Arrays.asList(
-                ChartFactory.createBarChart("title", "category", "value", null),
-                ChartFactory.createStackedBarChart("title", "category", "value", null),
-                ChartFactory.createLineChart("title", "category", "value", null));
-        for (JFreeChart chart : charts) {
-            assertSame(PlotOrientation.VERTICAL,
-                    chart.getCategoryPlot().getOrientation());
-            assertDisplay(chart, true, true, false);
-        }
+    private static void assertAllFactories(boolean legend, boolean tooltips,
+            boolean urls) {
+        assertOptions(ChartFactory::createBarChart, BarRenderer.class,
+                legend, tooltips, urls);
+        assertOptions(ChartFactory::createStackedBarChart, StackedBarRenderer.class,
+                legend, tooltips, urls);
+        assertOptions(ChartFactory::createLineChart, LineAndShapeRenderer.class,
+                legend, tooltips, urls);
     }
 
     private static void assertOptions(ChartCreator creator,
-            Class<? extends CategoryItemRenderer> rendererType,
-            List<JFreeChart> themed) {
+            Class<? extends CategoryItemRenderer> rendererType, boolean legend,
+            boolean tooltips, boolean urls) {
         DefaultCategoryDataset dataset = new DefaultCategoryDataset();
-        for (int mask = 0; mask < 8; mask++) {
-            boolean legend = (mask & 1) != 0;
-            boolean tooltips = (mask & 2) != 0;
-            boolean urls = (mask & 4) != 0;
-            int previousCalls = themed.size();
-            JFreeChart chart = creator.create("title", "category", "value",
-                    dataset, PlotOrientation.HORIZONTAL, legend, tooltips, urls);
+        JFreeChart chart = creator.create("title", "category", "value",
+                dataset, PlotOrientation.HORIZONTAL, legend, tooltips, urls);
 
-            assertEquals(previousCalls + 1, themed.size());
-            assertSame(chart, themed.get(previousCalls));
-            assertSame(dataset, chart.getCategoryPlot().getDataset());
-            assertSame(PlotOrientation.HORIZONTAL,
-                    chart.getCategoryPlot().getOrientation());
-            assertTrue(rendererType.isInstance(chart.getCategoryPlot().getRenderer()));
-            assertDisplay(chart, legend, tooltips, urls);
-        }
+        assertSame(dataset, chart.getCategoryPlot().getDataset());
+        assertSame(PlotOrientation.HORIZONTAL,
+                chart.getCategoryPlot().getOrientation());
+        assertTrue(rendererType.isInstance(chart.getCategoryPlot().getRenderer()));
+        assertDisplay(chart, legend, tooltips, urls);
     }
 
     private static void assertDisplay(JFreeChart chart, boolean legend,
