@@ -70,6 +70,9 @@ import java.io.Serializable;
  */
 public class Crosshair implements Cloneable, PublicCloneable, Serializable {
 
+    /** Serialization identifier from before label snapshots were introduced. */
+    private static final long serialVersionUID = -5944616086754135427L;
+
     /** Flag controlling visibility. */
     private boolean visible;
 
@@ -591,6 +594,110 @@ public class Crosshair implements Cloneable, PublicCloneable, Serializable {
         Stroke old = this.labelOutlineStroke;
         this.labelOutlineStroke = stroke;
         this.pcs.firePropertyChange("labelOutlineStroke", old, stroke);
+    }
+
+    /**
+     * Captures the text and presentation of the current label for one paint.
+     * The generator runs once, before the presentation is read.
+     *
+     * @return the presentation, or {@code null} when no label should be drawn.
+     */
+    public LabelSnapshot snapshotLabel() {
+        if (!isLabelVisible()) {
+            return null;
+        }
+        String text = getLabelGenerator().generateLabel(this);
+        if (text == null || text.isEmpty()) {
+            return null;
+        }
+        return new LabelSnapshot(this, text);
+    }
+
+    /** The label text and style captured for one paint operation. */
+    public static final class LabelSnapshot {
+
+        private final String text;
+        private final Font font;
+        private final RectangleAnchor anchor;
+        private final RectangleInsets padding;
+        private final double xOffset;
+        private final double yOffset;
+        private final Paint backgroundPaint;
+        private final boolean outlineVisible;
+        private final Paint outlinePaint;
+        private final Stroke outlineStroke;
+        private final Paint textPaint;
+
+        private LabelSnapshot(Crosshair crosshair, String text) {
+            this.text = text;
+            this.font = crosshair.getLabelFont();
+            this.anchor = crosshair.getLabelAnchor();
+            this.padding = crosshair.getLabelPadding();
+            this.xOffset = crosshair.getLabelXOffset();
+            this.yOffset = crosshair.getLabelYOffset();
+            this.backgroundPaint = crosshair.getLabelBackgroundPaint();
+            this.outlineVisible = crosshair.isLabelOutlineVisible();
+            this.outlinePaint = this.outlineVisible
+                    ? crosshair.getLabelOutlinePaint() : null;
+            this.outlineStroke = this.outlineVisible
+                    ? crosshair.getLabelOutlineStroke() : null;
+            this.textPaint = crosshair.getLabelPaint();
+        }
+
+        /** @return the label text. */
+        public String getText() {
+            return this.text;
+        }
+
+        /** @return the label font. */
+        public Font getFont() {
+            return this.font;
+        }
+
+        /** @return the label anchor. */
+        public RectangleAnchor getAnchor() {
+            return this.anchor;
+        }
+
+        /** @return the label padding. */
+        public RectangleInsets getPadding() {
+            return this.padding;
+        }
+
+        /** @return the horizontal offset. */
+        public double getXOffset() {
+            return this.xOffset;
+        }
+
+        /** @return the vertical offset. */
+        public double getYOffset() {
+            return this.yOffset;
+        }
+
+        /** @return the background paint, possibly {@code null}. */
+        public Paint getBackgroundPaint() {
+            return this.backgroundPaint;
+        }
+
+        /** @return whether the outline should be drawn. */
+        public boolean isOutlineVisible() {
+            return this.outlineVisible;
+        }
+
+        /** @return the outline paint, or {@code null} for a hidden outline. */
+        public Paint getOutlinePaint() {
+            return this.outlinePaint;
+        }
+
+        /** @return the outline stroke, or {@code null} for a hidden outline. */
+        public Stroke getOutlineStroke() {
+            return this.outlineStroke;
+        }
+
+        /** @return the text paint. */
+        public Paint getTextPaint() {
+            return this.textPaint;
+        }
     }
 
     /**
