@@ -270,14 +270,14 @@ public class FlowPlot extends Plot implements Cloneable, PublicCloneable,
     }
 
     /**
-     * Sets the color swatch for the plot.
+     * Sets the color swatch for the plot.  The list is copied, so later
+     * changes to it do not affect the plot.
      * 
      * @param colors  the list of colors ({@code null} not permitted). 
      */
     public void setNodeColorSwatch(List<Color> colors) {
         Args.nullNotPermitted(colors, "colors");
-        this.nodeColorSwatch = colors;
-        
+        this.nodeColorSwatch = new ArrayList<>(colors);
     }
     
     /**
