@@ -252,7 +252,7 @@ public class StandardChartTheme implements ChartTheme, Cloneable,
                         Color.decode("0x0036CC")},
                 new Stroke[] {new BasicStroke(2.0f)},
                 new Stroke[] {new BasicStroke(0.5f)},
-                DefaultDrawingSupplier.DEFAULT_SHAPE_SEQUENCE);
+                DefaultDrawingSupplier.getDefaultShapeSequence());
         theme.errorIndicatorPaint = Color.LIGHT_GRAY;
         theme.gridBandPaint = new Color(255, 255, 255, 20);
         theme.gridBandAlternatePaint = new Color(255, 255, 255, 40);

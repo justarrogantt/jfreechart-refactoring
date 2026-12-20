@@ -66,31 +66,47 @@ public class DefaultDrawingSupplier implements DrawingSupplier, Cloneable,
     /** For serialization. */
     private static final long serialVersionUID = -7339847061039422538L;
 
-    /** The default fill paint sequence. */
+    /**
+     * A legacy snapshot of the default paint sequence.  Changes to this array
+     * do not affect the defaults returned by {@link #getDefaultPaintSequence()}.
+     */
     public static final Paint[] DEFAULT_PAINT_SEQUENCE
-            = ChartColor.createDefaultPaintArray();
+            = getDefaultPaintSequence();
 
-    /** The default outline paint sequence. */
-    public static final Paint[] DEFAULT_OUTLINE_PAINT_SEQUENCE = new Paint[] {
-            Color.LIGHT_GRAY};
+    /**
+     * A legacy snapshot of the default outline paint sequence.  Changes to
+     * this array do not affect {@link #getDefaultOutlinePaintSequence()}.
+     */
+    public static final Paint[] DEFAULT_OUTLINE_PAINT_SEQUENCE
+            = getDefaultOutlinePaintSequence();
 
-    /** The default fill paint sequence. */
-    public static final Paint[] DEFAULT_FILL_PAINT_SEQUENCE = new Paint[] {
-            Color.WHITE};
+    /**
+     * A legacy snapshot of the default fill paint sequence.  Changes to
+     * this array do not affect {@link #getDefaultFillPaintSequence()}.
+     */
+    public static final Paint[] DEFAULT_FILL_PAINT_SEQUENCE
+            = getDefaultFillPaintSequence();
 
-    /** The default stroke sequence. */
-    public static final Stroke[] DEFAULT_STROKE_SEQUENCE = new Stroke[] {
-            new BasicStroke(1.0f, BasicStroke.CAP_SQUARE,
-                    BasicStroke.JOIN_BEVEL)};
+    /**
+     * A legacy snapshot of the default stroke sequence.  Changes to this array
+     * do not affect the defaults returned by {@link #getDefaultStrokeSequence()}.
+     */
+    public static final Stroke[] DEFAULT_STROKE_SEQUENCE
+            = getDefaultStrokeSequence();
 
-    /** The default outline stroke sequence. */
+    /**
+     * A legacy snapshot of the default outline stroke sequence.  Changes to
+     * this array do not affect {@link #getDefaultOutlineStrokeSequence()}.
+     */
     public static final Stroke[] DEFAULT_OUTLINE_STROKE_SEQUENCE
-            = new Stroke[] {new BasicStroke(1.0f, BasicStroke.CAP_SQUARE,
-                    BasicStroke.JOIN_BEVEL)};
+            = getDefaultOutlineStrokeSequence();
 
-    /** The default shape sequence. */
+    /**
+     * A legacy snapshot of the default shape sequence.  Changes to this
+     * array or its shapes do not affect {@link #getDefaultShapeSequence()}.
+     */
     public static final Shape[] DEFAULT_SHAPE_SEQUENCE
-            = createStandardSeriesShapes();
+            = getDefaultShapeSequence();
 
     /** The paint sequence. */
     private transient Paint[] paintSequence;
@@ -134,11 +150,9 @@ public class DefaultDrawingSupplier implements DrawingSupplier, Cloneable,
      */
     public DefaultDrawingSupplier() {
 
-        this(DEFAULT_PAINT_SEQUENCE, DEFAULT_FILL_PAINT_SEQUENCE,
-             DEFAULT_OUTLINE_PAINT_SEQUENCE,
-             DEFAULT_STROKE_SEQUENCE,
-             DEFAULT_OUTLINE_STROKE_SEQUENCE,
-             DEFAULT_SHAPE_SEQUENCE);
+        this(getDefaultPaintSequence(), getDefaultFillPaintSequence(),
+             getDefaultOutlinePaintSequence(), getDefaultStrokeSequence(),
+             getDefaultOutlineStrokeSequence(), getDefaultShapeSequence());
 
     }
 
@@ -158,7 +172,7 @@ public class DefaultDrawingSupplier implements DrawingSupplier, Cloneable,
                                   Shape[] shapeSequence) {
 
         this.paintSequence = paintSequence;
-        this.fillPaintSequence = DEFAULT_FILL_PAINT_SEQUENCE;
+        this.fillPaintSequence = getDefaultFillPaintSequence();
         this.outlinePaintSequence = outlinePaintSequence;
         this.strokeSequence = strokeSequence;
         this.outlineStrokeSequence = outlineStrokeSequence;
@@ -265,6 +279,63 @@ public class DefaultDrawingSupplier implements DrawingSupplier, Cloneable,
                 this.shapeIndex % this.shapeSequence.length];
         this.shapeIndex++;
         return result;
+    }
+
+    /**
+     * Returns a fresh copy of the default paint sequence.
+     *
+     * @return The paint sequence.
+     */
+    public static Paint[] getDefaultPaintSequence() {
+        return ChartColor.createDefaultPaintArray();
+    }
+
+    /**
+     * Returns a fresh copy of the default outline paint sequence.
+     *
+     * @return The outline paint sequence.
+     */
+    public static Paint[] getDefaultOutlinePaintSequence() {
+        return new Paint[] {Color.LIGHT_GRAY};
+    }
+
+    /**
+     * Returns a fresh copy of the default fill paint sequence.
+     *
+     * @return The fill paint sequence.
+     */
+    public static Paint[] getDefaultFillPaintSequence() {
+        return new Paint[] {Color.WHITE};
+    }
+
+    /**
+     * Returns a fresh copy of the default stroke sequence.
+     *
+     * @return The stroke sequence.
+     */
+    public static Stroke[] getDefaultStrokeSequence() {
+        return new Stroke[] {new BasicStroke(1.0f, BasicStroke.CAP_SQUARE,
+                BasicStroke.JOIN_BEVEL)};
+    }
+
+    /**
+     * Returns a fresh copy of the default outline stroke sequence.
+     *
+     * @return The outline stroke sequence.
+     */
+    public static Stroke[] getDefaultOutlineStrokeSequence() {
+        return new Stroke[] {new BasicStroke(1.0f, BasicStroke.CAP_SQUARE,
+                BasicStroke.JOIN_BEVEL)};
+    }
+
+    /**
+     * Returns a fresh copy of the default shape sequence.  Each shape is
+     * independent of the shapes returned by other calls.
+     *
+     * @return The shape sequence.
+     */
+    public static Shape[] getDefaultShapeSequence() {
+        return createStandardSeriesShapes();
     }
 
     /**
