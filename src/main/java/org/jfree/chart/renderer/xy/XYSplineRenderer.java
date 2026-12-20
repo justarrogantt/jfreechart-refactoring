@@ -68,7 +68,11 @@ import org.jfree.data.xy.XYDataset;
  * <br><br>
  * <img src="doc-files/XYSplineRendererSample.png" alt="XYSplineRendererSample.png">
  */
-public class XYSplineRenderer extends XYLineAndShapeRenderer {
+public class XYSplineRenderer extends XYLineAndShapeRenderer
+        implements AreaFillRenderer {
+
+    /** For serialization, matching the original generated UID. */
+    private static final long serialVersionUID = 2200543411667929818L;
 
     /**
      * An enumeration of the fill types for the renderer.
@@ -213,6 +217,27 @@ public class XYSplineRenderer extends XYLineAndShapeRenderer {
     public void setFillType(FillType fillType) {
         this.fillType = fillType;
         fireChangeEvent();
+    }
+
+    /**
+     * Returns the fill mode using the common area fill API.
+     *
+     * @return The mode, possibly {@code null}.
+     */
+    @Override
+    public AreaFillMode getAreaFillMode() {
+        FillType type = getFillType();
+        return type != null ? AreaFillMode.valueOf(type.name()) : null;
+    }
+
+    /**
+     * Sets the fill mode using the common area fill API.
+     *
+     * @param mode  the mode ({@code null} permitted).
+     */
+    @Override
+    public void setAreaFillMode(AreaFillMode mode) {
+        setFillType(mode != null ? FillType.valueOf(mode.name()) : null);
     }
 
     /**
