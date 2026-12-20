@@ -43,10 +43,8 @@
 
 package org.jfree.data.general;
 
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import org.jfree.chart.util.ArrayUtils;
 import org.jfree.chart.util.Args;
 
 import org.jfree.data.DomainInfo;
@@ -57,7 +55,6 @@ import org.jfree.data.Range;
 import org.jfree.data.RangeInfo;
 import org.jfree.data.category.CategoryDataset;
 import org.jfree.data.category.CategoryRangeInfo;
-import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.category.IntervalCategoryDataset;
 import org.jfree.data.function.Function2D;
 import org.jfree.data.statistics.BoxAndWhiskerCategoryDataset;
@@ -71,7 +68,6 @@ import org.jfree.data.xy.XYDataset;
 import org.jfree.data.xy.XYDomainInfo;
 import org.jfree.data.xy.XYRangeInfo;
 import org.jfree.data.xy.XYSeries;
-import org.jfree.data.xy.XYSeriesCollection;
 import org.jfree.data.xy.XYZDataset;
 
 /**
@@ -127,8 +123,7 @@ public final class DatasetUtils {
      */
     public static PieDataset createPieDatasetForRow(CategoryDataset dataset,
             Comparable rowKey) {
-        int row = dataset.getRowIndex(rowKey);
-        return createPieDatasetForRow(dataset, row);
+        return DatasetCreation.createPieDatasetForRow(dataset, rowKey);
     }
 
     /**
@@ -142,13 +137,7 @@ public final class DatasetUtils {
      */
     public static PieDataset createPieDatasetForRow(CategoryDataset dataset,
             int row) {
-        DefaultPieDataset result = new DefaultPieDataset();
-        int columnCount = dataset.getColumnCount();
-        for (int current = 0; current < columnCount; current++) {
-            Comparable columnKey = dataset.getColumnKey(current);
-            result.setValue(columnKey, dataset.getValue(row, current));
-        }
-        return result;
+        return DatasetCreation.createPieDatasetForRow(dataset, row);
     }
 
     /**
@@ -162,8 +151,7 @@ public final class DatasetUtils {
      */
     public static PieDataset createPieDatasetForColumn(CategoryDataset dataset,
             Comparable columnKey) {
-        int column = dataset.getColumnIndex(columnKey);
-        return createPieDatasetForColumn(dataset, column);
+        return DatasetCreation.createPieDatasetForColumn(dataset, columnKey);
     }
 
     /**
@@ -177,13 +165,7 @@ public final class DatasetUtils {
      */
     public static PieDataset createPieDatasetForColumn(CategoryDataset dataset,
             int column) {
-        DefaultPieDataset result = new DefaultPieDataset();
-        int rowCount = dataset.getRowCount();
-        for (int i = 0; i < rowCount; i++) {
-            Comparable rowKey = dataset.getRowKey(i);
-            result.setValue(rowKey, dataset.getValue(i, column));
-        }
-        return result;
+        return DatasetCreation.createPieDatasetForColumn(dataset, column);
     }
 
     /**
@@ -201,8 +183,8 @@ public final class DatasetUtils {
      */
     public static PieDataset createConsolidatedPieDataset(PieDataset source,
             Comparable key, double minimumPercent) {
-        return DatasetUtils.createConsolidatedPieDataset(source, key,
-                minimumPercent, 2);
+        return DatasetCreation.createConsolidatedPieDataset(
+                source, key, minimumPercent);
     }
 
     /**
@@ -222,48 +204,8 @@ public final class DatasetUtils {
      */
     public static PieDataset createConsolidatedPieDataset(PieDataset source,
             Comparable key, double minimumPercent, int minItems) {
-
-        DefaultPieDataset result = new DefaultPieDataset();
-        double total = DatasetUtils.calculatePieDatasetTotal(source);
-
-        //  Iterate and find all keys below threshold percentThreshold
-        List keys = source.getKeys();
-        ArrayList otherKeys = new ArrayList();
-        Iterator iterator = keys.iterator();
-        while (iterator.hasNext()) {
-            Comparable currentKey = (Comparable) iterator.next();
-            Number dataValue = source.getValue(currentKey);
-            if (dataValue != null) {
-                double value = dataValue.doubleValue();
-                if (value / total < minimumPercent) {
-                    otherKeys.add(currentKey);
-                }
-            }
-        }
-
-        //  Create new dataset with keys above threshold percentThreshold
-        iterator = keys.iterator();
-        double otherValue = 0;
-        while (iterator.hasNext()) {
-            Comparable currentKey = (Comparable) iterator.next();
-            Number dataValue = source.getValue(currentKey);
-            if (dataValue != null) {
-                if (otherKeys.contains(currentKey)
-                    && otherKeys.size() >= minItems) {
-                    //  Do not add key to dataset
-                    otherValue += dataValue.doubleValue();
-                }
-                else {
-                    //  Add key to dataset
-                    result.setValue(currentKey, dataValue);
-                }
-            }
-        }
-        //  Add other category if applicable
-        if (otherKeys.size() >= minItems) {
-            result.setValue(key, otherValue);
-        }
-        return result;
+        return DatasetCreation.createConsolidatedPieDataset(
+                source, key, minimumPercent, minItems);
     }
 
     /**
@@ -282,17 +224,8 @@ public final class DatasetUtils {
      */
     public static CategoryDataset createCategoryDataset(String rowKeyPrefix,
             String columnKeyPrefix, double[][] data) {
-
-        DefaultCategoryDataset result = new DefaultCategoryDataset();
-        for (int r = 0; r < data.length; r++) {
-            String rowKey = rowKeyPrefix + (r + 1);
-            for (int c = 0; c < data[r].length; c++) {
-                String columnKey = columnKeyPrefix + (c + 1);
-                result.addValue(data[r][c], rowKey, columnKey);
-            }
-        }
-        return result;
-
+        return DatasetCreation.createCategoryDataset(
+                rowKeyPrefix, columnKeyPrefix, data);
     }
 
     /**
@@ -310,17 +243,8 @@ public final class DatasetUtils {
      */
     public static CategoryDataset createCategoryDataset(String rowKeyPrefix,
             String columnKeyPrefix, Number[][] data) {
-
-        DefaultCategoryDataset result = new DefaultCategoryDataset();
-        for (int r = 0; r < data.length; r++) {
-            String rowKey = rowKeyPrefix + (r + 1);
-            for (int c = 0; c < data[r].length; c++) {
-                String columnKey = columnKeyPrefix + (c + 1);
-                result.addValue(data[r][c], rowKey, columnKey);
-            }
-        }
-        return result;
-
+        return DatasetCreation.createCategoryDataset(
+                rowKeyPrefix, columnKeyPrefix, data);
     }
 
     /**
@@ -338,42 +262,7 @@ public final class DatasetUtils {
      */
     public static CategoryDataset createCategoryDataset(Comparable[] rowKeys,
             Comparable[] columnKeys, double[][] data) {
-
-        Args.nullNotPermitted(rowKeys, "rowKeys");
-        Args.nullNotPermitted(columnKeys, "columnKeys");
-        if (ArrayUtils.hasDuplicateItems(rowKeys)) {
-            throw new IllegalArgumentException("Duplicate items in 'rowKeys'.");
-        }
-        if (ArrayUtils.hasDuplicateItems(columnKeys)) {
-            throw new IllegalArgumentException(
-                    "Duplicate items in 'columnKeys'.");
-        }
-        if (rowKeys.length != data.length) {
-            throw new IllegalArgumentException(
-                "The number of row keys does not match the number of rows in "
-                + "the data array.");
-        }
-        int columnCount = 0;
-        for (int r = 0; r < data.length; r++) {
-            columnCount = Math.max(columnCount, data[r].length);
-        }
-        if (columnKeys.length != columnCount) {
-            throw new IllegalArgumentException(
-                "The number of column keys does not match the number of "
-                + "columns in the data array.");
-        }
-
-        // now do the work...
-        DefaultCategoryDataset result = new DefaultCategoryDataset();
-        for (int r = 0; r < data.length; r++) {
-            Comparable rowKey = rowKeys[r];
-            for (int c = 0; c < data[r].length; c++) {
-                Comparable columnKey = columnKeys[c];
-                result.addValue(data[r][c], rowKey, columnKey);
-            }
-        }
-        return result;
-
+        return DatasetCreation.createCategoryDataset(rowKeys, columnKeys, data);
     }
 
     /**
@@ -387,15 +276,7 @@ public final class DatasetUtils {
      */
     public static CategoryDataset createCategoryDataset(Comparable rowKey,
             KeyedValues rowData) {
-
-        Args.nullNotPermitted(rowKey, "rowKey");
-        Args.nullNotPermitted(rowData, "rowData");
-        DefaultCategoryDataset result = new DefaultCategoryDataset();
-        for (int i = 0; i < rowData.getItemCount(); i++) {
-            result.addValue(rowData.getValue(i), rowKey, rowData.getKey(i));
-        }
-        return result;
-
+        return DatasetCreation.createCategoryDataset(rowKey, rowData);
     }
 
     /**
@@ -413,12 +294,8 @@ public final class DatasetUtils {
      */
     public static XYDataset sampleFunction2D(Function2D f, double start,
             double end, int samples, Comparable seriesKey) {
-
-        // defer argument checking
-        XYSeries series = sampleFunction2DToSeries(f, start, end, samples,
-                seriesKey);
-        XYSeriesCollection collection = new XYSeriesCollection(series);
-        return collection;
+        return DatasetCreation.sampleFunction2D(
+                f, start, end, samples, seriesKey);
     }
 
     /**
@@ -436,23 +313,8 @@ public final class DatasetUtils {
      */
     public static XYSeries sampleFunction2DToSeries(Function2D f,
             double start, double end, int samples, Comparable seriesKey) {
-
-        Args.nullNotPermitted(f, "f");
-        Args.nullNotPermitted(seriesKey, "seriesKey");
-        if (start >= end) {
-            throw new IllegalArgumentException("Requires 'start' < 'end'.");
-        }
-        if (samples < 2) {
-            throw new IllegalArgumentException("Requires 'samples' > 1");
-        }
-
-        XYSeries series = new XYSeries(seriesKey);
-        double step = (end - start) / (samples - 1);
-        for (int i = 0; i < samples; i++) {
-            double x = start + (step * i);
-            series.add(x, f.getValue(x));
-        }
-        return series;
+        return DatasetCreation.sampleFunction2DToSeries(
+                f, start, end, samples, seriesKey);
     }
 
     /**
