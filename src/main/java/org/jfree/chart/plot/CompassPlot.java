@@ -381,6 +381,57 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
     }
 
     /**
+     * The needle types accepted by the integer API.
+     */
+    private enum NeedleType {
+        RED_ARROW(0), LINE(1), LONG(2), PIN(3), PLUM(4), POINTER(5),
+        SHIP(6), WIND(7), ARROW(8), MIDDLE_PIN(9);
+
+        private final int code;
+
+        NeedleType(int code) {
+            this.code = code;
+        }
+
+        static NeedleType fromCode(int code) {
+            for (NeedleType type : values()) {
+                if (type.code == code) {
+                    return type;
+                }
+            }
+            throw new IllegalArgumentException("Unrecognised type.");
+        }
+
+        MeterNeedle createNeedle() {
+            switch (this) {
+                case RED_ARROW:
+                case ARROW:
+                    return new ArrowNeedle(true);
+                case LINE:
+                    return new LineNeedle();
+                case LONG:
+                    MeterNeedle needle = new LongNeedle();
+                    needle.setRotateY(0.5);
+                    return needle;
+                case PIN:
+                    return new PinNeedle();
+                case PLUM:
+                    return new PlumNeedle();
+                case POINTER:
+                    return new PointerNeedle();
+                case SHIP:
+                    return new ShipNeedle();
+                case WIND:
+                    return new WindNeedle();
+                case MIDDLE_PIN:
+                    return new MiddlePinNeedle();
+                default:
+                    throw new AssertionError(this);
+            }
+        }
+    }
+
+    /**
      * Sets the needle type.
      *
      * @param type  the type.
@@ -411,49 +462,19 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
      * @see #setSeriesNeedle(int)
      */
     public void setSeriesNeedle(int index, int type) {
-        switch (type) {
-            case 0:
-                setSeriesNeedle(index, new ArrowNeedle(true));
-                setSeriesPaint(index, Color.RED);
-                this.seriesNeedle[index].setHighlightPaint(Color.WHITE);
-                break;
-            case 1:
-                setSeriesNeedle(index, new LineNeedle());
-                break;
-            case 2:
-                MeterNeedle longNeedle = new LongNeedle();
-                longNeedle.setRotateY(0.5);
-                setSeriesNeedle(index, longNeedle);
-                break;
-            case 3:
-                setSeriesNeedle(index, new PinNeedle());
-                break;
-            case 4:
-                setSeriesNeedle(index, new PlumNeedle());
-                break;
-            case 5:
-                setSeriesNeedle(index, new PointerNeedle());
-                break;
-            case 6:
-                setSeriesPaint(index, null);
-                setSeriesOutlineStroke(index, new BasicStroke(3));
-                setSeriesNeedle(index, new ShipNeedle());
-                break;
-            case 7:
-                setSeriesPaint(index, Color.BLUE);
-                setSeriesNeedle(index, new WindNeedle());
-                break;
-            case 8:
-                setSeriesNeedle(index, new ArrowNeedle(true));
-                break;
-            case 9:
-                setSeriesNeedle(index, new MiddlePinNeedle());
-                break;
-
-            default:
-                throw new IllegalArgumentException("Unrecognised type.");
+        NeedleType needleType = NeedleType.fromCode(type);
+        if (needleType == NeedleType.SHIP) {
+            setSeriesPaint(index, null);
+            setSeriesOutlineStroke(index, new BasicStroke(3));
         }
-
+        else if (needleType == NeedleType.WIND) {
+            setSeriesPaint(index, Color.BLUE);
+        }
+        setSeriesNeedle(index, needleType.createNeedle());
+        if (needleType == NeedleType.RED_ARROW) {
+            setSeriesPaint(index, Color.RED);
+            this.seriesNeedle[index].setHighlightPaint(Color.WHITE);
+        }
     }
 
     /**
