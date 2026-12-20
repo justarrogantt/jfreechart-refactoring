@@ -118,21 +118,6 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
     /** The compass font. */
     private Font compassFont = new Font("Arial", Font.PLAIN, 10);
 
-    /** A working shape. */
-    private transient Ellipse2D circle1;
-
-    /** A working shape. */
-    private transient Ellipse2D circle2;
-
-    /** A working area. */
-    private transient Area a1;
-
-    /** A working area. */
-    private transient Area a2;
-
-    /** A working shape. */
-    private transient Rectangle2D rect1;
-
     /** An array of value datasets. */
     private ValueDataset[] datasets = new ValueDataset[1];
 
@@ -168,9 +153,6 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
             this.datasets[0] = dataset;
             dataset.addChangeListener(this);
         }
-        this.circle1 = new Ellipse2D.Double();
-        this.circle2 = new Ellipse2D.Double();
-        this.rect1   = new Rectangle2D.Double();
         setSeriesNeedle(0);
     }
 
@@ -569,16 +551,18 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
         midX += (int) area.getMinX();
         midY += (int) area.getMinY();
 
-        this.circle1.setFrame(midX - radius, midY - radius, diameter, diameter);
-        this.circle2.setFrame(
+        Ellipse2D circle1 = new Ellipse2D.Double();
+        Ellipse2D circle2 = new Ellipse2D.Double();
+        circle1.setFrame(midX - radius, midY - radius, diameter, diameter);
+        circle2.setFrame(
             midX - radius + 15, midY - radius + 15,
             diameter - 30, diameter - 30
         );
         g2.setPaint(this.rosePaint);
-        this.a1 = new Area(this.circle1);
-        this.a2 = new Area(this.circle2);
-        this.a1.subtract(this.a2);
-        g2.fill(this.a1);
+        Area roseArea = new Area(circle1);
+        Area centerArea = new Area(circle2);
+        roseArea.subtract(centerArea);
+        g2.fill(roseArea);
 
         g2.setPaint(this.roseCenterPaint);
         x1 = diameter - 30;
@@ -776,21 +760,6 @@ public class CompassPlot extends Plot implements Cloneable, Serializable {
     public Object clone() throws CloneNotSupportedException {
 
         CompassPlot clone = (CompassPlot) super.clone();
-        if (this.circle1 != null) {
-            clone.circle1 = (Ellipse2D) this.circle1.clone();
-        }
-        if (this.circle2 != null) {
-            clone.circle2 = (Ellipse2D) this.circle2.clone();
-        }
-        if (this.a1 != null) {
-            clone.a1 = (Area) this.a1.clone();
-        }
-        if (this.a2 != null) {
-            clone.a2 = (Area) this.a2.clone();
-        }
-        if (this.rect1 != null) {
-            clone.rect1 = (Rectangle2D) this.rect1.clone();
-        }
         clone.datasets = (ValueDataset[]) this.datasets.clone();
         clone.seriesNeedle = (MeterNeedle[]) this.seriesNeedle.clone();
 
