@@ -36,6 +36,10 @@
 
 package org.jfree.data.xy;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.ObjectStreamField;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Objects;
@@ -50,26 +54,126 @@ import org.jfree.chart.util.PublicCloneable;
 public class DefaultHighLowDataset extends AbstractXYDataset
         implements OHLCDataset, PublicCloneable {
 
-    /** The series key. */
-    private final Comparable seriesKey;
+    /** The serial form used before prices were grouped into points. */
+    private static final long serialVersionUID = 672048503539327813L;
+    private static final ObjectStreamField[] serialPersistentFields = {
+        new ObjectStreamField("seriesKey", Comparable.class),
+        new ObjectStreamField("date", Date[].class),
+        new ObjectStreamField("high", Number[].class),
+        new ObjectStreamField("low", Number[].class),
+        new ObjectStreamField("open", Number[].class),
+        new ObjectStreamField("close", Number[].class),
+        new ObjectStreamField("volume", Number[].class)
+    };
 
-    /** Storage for the dates. */
+    /** The series key. */
+    private Comparable seriesKey;
+
+    /**
+     * The supplied date array.  Its elements and slots remain shared with
+     * the caller, including when this dataset is cloned.
+     */
     private Date[] date;
 
-    /** Storage for the high values. */
-    private Number[] high;
+    /** The immutable price values, grouped by item. */
+    private transient Prices prices;
 
-    /** Storage for the low values. */
-    private Number[] low;
+    private enum PriceField {
+        HIGH, LOW, OPEN, CLOSE, VOLUME
+    }
 
-    /** Storage for the open values. */
-    private Number[] open;
+    /**
+     * A price observation.  Dates are kept separately because the constructor
+     * retains the caller's date array.
+     */
+    private static final class PricePoint {
+        private final Number high;
+        private final Number low;
+        private final Number open;
+        private final Number close;
+        private final Number volume;
 
-    /** Storage for the close values. */
-    private Number[] close;
+        private PricePoint(Number high, Number low, Number open,
+                Number close, Number volume) {
+            this.high = high;
+            this.low = low;
+            this.open = open;
+            this.close = close;
+            this.volume = volume;
+        }
 
-    /** Storage for the volume values. */
-    private Number[] volume;
+        private Number value(PriceField field) {
+            switch (field) {
+                case HIGH: return this.high;
+                case LOW: return this.low;
+                case OPEN: return this.open;
+                case CLOSE: return this.close;
+                case VOLUME: return this.volume;
+                default: throw new AssertionError(field);
+            }
+        }
+    }
+
+    /**
+     * Stores points and each column's length.  The original constructor
+     * permits columns of different lengths, and each accessor checks its
+     * own column independently of the date count.
+     */
+    private static final class Prices {
+        private final PricePoint[] points;
+        private final int[] lengths;
+
+        private Prices(Number[] high, Number[] low, Number[] open,
+                Number[] close, Number[] volume) {
+            this.lengths = new int[] {high.length, low.length, open.length,
+                close.length, volume.length};
+            int count = 0;
+            for (int length : this.lengths) {
+                count = Math.max(count, length);
+            }
+            this.points = new PricePoint[count];
+            for (int i = 0; i < count; i++) {
+                this.points[i] = new PricePoint(at(high, i), at(low, i),
+                        at(open, i), at(close, i), at(volume, i));
+            }
+        }
+
+        private static Number at(Number[] values, int index) {
+            return index < values.length ? values[index] : null;
+        }
+
+        private Number value(PriceField field, int index) {
+            int length = this.lengths[field.ordinal()];
+            if (index < 0 || index >= length) {
+                throw new ArrayIndexOutOfBoundsException(
+                        "Index " + index + " out of bounds for length "
+                        + length);
+            }
+            return this.points[index].value(field);
+        }
+
+        private Number[] toArray(PriceField field) {
+            Number[] result = new Number[this.lengths[field.ordinal()]];
+            for (int i = 0; i < result.length; i++) {
+                result[i] = this.points[i].value(field);
+            }
+            return result;
+        }
+
+        private boolean sameValues(Prices that, PriceField field) {
+            int length = this.lengths[field.ordinal()];
+            if (length != that.lengths[field.ordinal()]) {
+                return false;
+            }
+            for (int i = 0; i < length; i++) {
+                if (!Objects.equals(this.points[i].value(field),
+                        that.points[i].value(field))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
 
     /**
      * Constructs a new high/low/open/close dataset.
@@ -94,11 +198,9 @@ public class DefaultHighLowDataset extends AbstractXYDataset
         Args.nullNotPermitted(date, "date");
         this.seriesKey = seriesKey;
         this.date = date;
-        this.high = createNumberArray(high);
-        this.low = createNumberArray(low);
-        this.open = createNumberArray(open);
-        this.close = createNumberArray(close);
-        this.volume = createNumberArray(volume);
+        this.prices = new Prices(createNumberArray(high),
+                createNumberArray(low), createNumberArray(open),
+                createNumberArray(close), createNumberArray(volume));
     }
 
     /**
@@ -179,7 +281,7 @@ public class DefaultHighLowDataset extends AbstractXYDataset
      */
     @Override
     public Number getHigh(int series, int item) {
-        return this.high[item];
+        return this.prices.value(PriceField.HIGH, item);
     }
 
     /**
@@ -215,7 +317,7 @@ public class DefaultHighLowDataset extends AbstractXYDataset
      */
     @Override
     public Number getLow(int series, int item) {
-        return this.low[item];
+        return this.prices.value(PriceField.LOW, item);
     }
 
     /**
@@ -251,7 +353,7 @@ public class DefaultHighLowDataset extends AbstractXYDataset
      */
     @Override
     public Number getOpen(int series, int item) {
-        return this.open[item];
+        return this.prices.value(PriceField.OPEN, item);
     }
 
     /**
@@ -287,7 +389,7 @@ public class DefaultHighLowDataset extends AbstractXYDataset
      */
     @Override
     public Number getClose(int series, int item) {
-        return this.close[item];
+        return this.prices.value(PriceField.CLOSE, item);
     }
 
     /**
@@ -323,7 +425,7 @@ public class DefaultHighLowDataset extends AbstractXYDataset
      */
     @Override
     public Number getVolume(int series, int item) {
-        return this.volume[item];
+        return this.prices.value(PriceField.VOLUME, item);
     }
 
     /**
@@ -393,19 +495,19 @@ public class DefaultHighLowDataset extends AbstractXYDataset
         if (!Arrays.equals(this.date, that.date)) {
             return false;
         }
-        if (!Arrays.equals(this.open, that.open)) {
+        if (!this.prices.sameValues(that.prices, PriceField.OPEN)) {
             return false;
         }
-        if (!Arrays.equals(this.high, that.high)) {
+        if (!this.prices.sameValues(that.prices, PriceField.HIGH)) {
             return false;
         }
-        if (!Arrays.equals(this.low, that.low)) {
+        if (!this.prices.sameValues(that.prices, PriceField.LOW)) {
             return false;
         }
-        if (!Arrays.equals(this.close, that.close)) {
+        if (!this.prices.sameValues(that.prices, PriceField.CLOSE)) {
             return false;
         }
-        if (!Arrays.equals(this.volume, that.volume)) {
+        if (!this.prices.sameValues(that.prices, PriceField.VOLUME)) {
             return false;
         }
         return true;
@@ -416,6 +518,43 @@ public class DefaultHighLowDataset extends AbstractXYDataset
         int hash = 5;
         hash = 67 * hash + Objects.hashCode(this.seriesKey);
         return hash;
+    }
+
+    /**
+     * Writes the original column-based serial form.
+     *
+     * @param stream  the output stream.
+     * @throws IOException if writing fails.
+     */
+    private void writeObject(ObjectOutputStream stream) throws IOException {
+        ObjectOutputStream.PutField fields = stream.putFields();
+        fields.put("seriesKey", this.seriesKey);
+        fields.put("date", this.date);
+        fields.put("high", this.prices.toArray(PriceField.HIGH));
+        fields.put("low", this.prices.toArray(PriceField.LOW));
+        fields.put("open", this.prices.toArray(PriceField.OPEN));
+        fields.put("close", this.prices.toArray(PriceField.CLOSE));
+        fields.put("volume", this.prices.toArray(PriceField.VOLUME));
+        stream.writeFields();
+    }
+
+    /**
+     * Reads the original column-based serial form.
+     *
+     * @param stream  the input stream.
+     * @throws IOException if reading fails.
+     * @throws ClassNotFoundException if a serialized class cannot be found.
+     */
+    private void readObject(ObjectInputStream stream)
+            throws IOException, ClassNotFoundException {
+        ObjectInputStream.GetField fields = stream.readFields();
+        this.seriesKey = (Comparable) fields.get("seriesKey", null);
+        this.date = (Date[]) fields.get("date", null);
+        this.prices = new Prices((Number[]) fields.get("high", null),
+                (Number[]) fields.get("low", null),
+                (Number[]) fields.get("open", null),
+                (Number[]) fields.get("close", null),
+                (Number[]) fields.get("volume", null));
     }
 
     /**
