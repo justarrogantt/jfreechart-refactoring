@@ -96,4 +96,32 @@ public interface KeyedValues<K extends Comparable<K>> extends Values {
      */
     Number getValue(K key);
 
+    /**
+     * Returns a {@link KeyedValues} instance that contains the cumulative
+     * percentage values for the data in another {@link KeyedValues} instance.
+     * <p>
+     * The percentages are values between 0.0 and 1.0 (where 1.0 = 100%).
+     *
+     * @return The cumulative percentages.
+     */
+    default KeyedValues<K> getCumulativePercentages() {
+        DefaultKeyedValues<K> result = new DefaultKeyedValues<>();
+        double total = 0.0;
+        for (int i = 0; i < getItemCount(); i++) {
+            Number v = getValue(i);
+            if (v != null) {
+                total = total + v.doubleValue();
+            }
+        }
+        double runningTotal = 0.0;
+        for (int i = 0; i < getItemCount(); i++) {
+            Number v = getValue(i);
+            if (v != null) {
+                runningTotal = runningTotal + v.doubleValue();
+            }
+            result.addValue(getKey(i), runningTotal / total);
+        }
+        return result;
+    }
+
 }
