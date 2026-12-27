@@ -67,4 +67,92 @@ public interface Values2D {
      */
     Number getValue(int row, int column);
 
+    /**
+     * Returns the total of the values in one column of this table.
+     *
+     * @param column  the column index (zero-based).
+     *
+     * @return The total of the values in the specified column.
+     */
+    default double calculateColumnTotal(int column) {
+        double total = 0.0;
+        int rowCount = getRowCount();
+        for (int r = 0; r < rowCount; r++) {
+            Number n = getValue(r, column);
+            if (n != null) {
+                total += n.doubleValue();
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Returns the total of the values in one column of this table,
+     * using only the supplied row indices.
+     *
+     * @param column  the column index (zero-based).
+     * @param validRows the array with valid rows (zero-based).
+     *
+     * @return The total of the valid values in the specified column.
+     */
+    default double calculateColumnTotal(int column,
+            int[] validRows) {
+        double total = 0.0;
+        int rowCount = getRowCount();
+        for (int v = 0; v < validRows.length; v++) {
+            int row = validRows[v];
+            if (row < rowCount) {
+                Number n = getValue(row, column);
+                if (n != null) {
+                    total += n.doubleValue();
+                }
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Returns the total of the values in one row of this table.
+     *
+     * @param row  the row index (zero-based).
+     *
+     * @return The total of the values in the specified row.
+     */
+    default double calculateRowTotal(int row) {
+        double total = 0.0;
+        int columnCount = getColumnCount();
+        for (int c = 0; c < columnCount; c++) {
+            Number n = getValue(row, c);
+            if (n != null) {
+                total += n.doubleValue();
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Returns the total of the values in one row of this table,
+     * using only the supplied column indices.
+     *
+     * @param row  the row index (zero-based).
+     * @param validCols the array with valid cols (zero-based).
+     *
+     * @return The total of the valid values in the specified row.
+     */
+    default double calculateRowTotal(int row,
+            int[] validCols) {
+        double total = 0.0;
+        int colCount = getColumnCount();
+        for (int v = 0; v < validCols.length; v++) {
+            int col = validCols[v];
+            if (col < colCount) {
+                Number n = getValue(row, col);
+                if (n != null) {
+                    total += n.doubleValue();
+                }
+            }
+        }
+        return total;
+    }
+
 }

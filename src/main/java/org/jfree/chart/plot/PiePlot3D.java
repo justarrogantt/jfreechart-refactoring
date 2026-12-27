@@ -513,7 +513,7 @@ public class PiePlot3D extends PiePlot implements Serializable {
            // add a tooltip for the section...
             if (info != null) {
                 EntityCollection entities
-                        = info.getOwner().getEntityCollection();
+                        = info.getEntityCollection();
                 if (entities != null) {
                     String tip = null;
                     PieToolTipGenerator tipster = getToolTipGenerator();

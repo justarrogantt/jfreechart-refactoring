@@ -151,7 +151,7 @@ public abstract class AbstractXYAnnotation extends AbstractAnnotation
         if (info == null) {
             return;
         }
-        EntityCollection entities = info.getOwner().getEntityCollection();
+        EntityCollection entities = info.getEntityCollection();
         if (entities == null) {
             return;
         }

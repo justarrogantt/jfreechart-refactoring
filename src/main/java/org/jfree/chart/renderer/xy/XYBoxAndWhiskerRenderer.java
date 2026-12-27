@@ -336,7 +336,7 @@ public class XYBoxAndWhiskerRenderer extends AbstractXYItemRenderer
         // setup for collecting optional entity info...
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         BoxAndWhiskerXYDataset boxAndWhiskerData
@@ -476,7 +476,7 @@ public class XYBoxAndWhiskerRenderer extends AbstractXYItemRenderer
         // setup for collecting optional entity info...
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         BoxAndWhiskerXYDataset boxAndWhiskerData

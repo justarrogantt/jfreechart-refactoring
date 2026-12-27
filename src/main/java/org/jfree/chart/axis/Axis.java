@@ -1085,7 +1085,7 @@ public abstract class Axis implements Cloneable, Serializable {
             hotspot = new Rectangle2D.Double(cursor, dataArea.getY(),
                     state.getCursor() - cursor, dataArea.getHeight());
         }
-        EntityCollection e = plotState.getOwner().getEntityCollection();
+        EntityCollection e = plotState.getEntityCollection();
         if (e != null) {
             e.add(new AxisEntity(hotspot, this));
         }

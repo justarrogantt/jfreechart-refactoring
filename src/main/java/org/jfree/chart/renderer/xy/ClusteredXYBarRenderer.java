@@ -310,7 +310,7 @@ public class ClusteredXYBarRenderer extends XYBarRenderer
             // add an entity for the item...
             if (info != null) {
                 EntityCollection entities
-                        = info.getOwner().getEntityCollection();
+                        = info.getEntityCollection();
                 if (entities != null) {
                     addEntity(entities, bar, dataset, series, item,
                             bar.getCenterX(), bar.getCenterY());

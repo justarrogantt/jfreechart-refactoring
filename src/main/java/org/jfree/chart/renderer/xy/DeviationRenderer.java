@@ -345,7 +345,7 @@ public class DeviationRenderer extends XYLineAndShapeRenderer {
             // setup for collecting optional entity info...
             EntityCollection entities = null;
             if (info != null) {
-                entities = info.getOwner().getEntityCollection();
+                entities = info.getEntityCollection();
             }
 
             drawSecondaryPass(g2, plot, dataset, pass, series, item,

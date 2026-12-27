@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.Objects;
 
 import org.jfree.chart.ChartRenderingInfo;
+import org.jfree.chart.entity.EntityCollection;
 import org.jfree.chart.util.Args;
 import org.jfree.chart.util.SerialUtils;
 
@@ -89,6 +90,16 @@ public class PlotRenderingInfo implements Cloneable, Serializable {
      */
     public ChartRenderingInfo getOwner() {
         return this.owner;
+    }
+
+    /**
+     * Returns the collection used to record entities for this plot.
+     *
+     * @return The entity collection (possibly {@code null}).
+     * @throws NullPointerException if this info has no owner.
+     */
+    public EntityCollection getEntityCollection() {
+        return getOwner().getEntityCollection();
     }
 
     /**
@@ -193,6 +204,18 @@ public class PlotRenderingInfo implements Cloneable, Serializable {
             }
         }
         return -1;
+    }
+
+    /**
+     * Returns the data area of the subplot containing the source point.
+     *
+     * @param source  the point in Java2D space ({@code null} not permitted).
+     *
+     * @return The data area, or {@code null} if no subplot contains the point.
+     */
+    public Rectangle2D getSubplotDataArea(Point2D source) {
+        int index = getSubplotIndex(source);
+        return index == -1 ? null : getSubplotInfo(index).getDataArea();
     }
 
     /**

@@ -193,6 +193,15 @@ public class MultiplePiePlot extends Plot implements Cloneable, Serializable {
     }
 
     /**
+     * Returns the plot used to draw each individual pie.
+     *
+     * @return The pie plot.
+     */
+    public PiePlot getPiePlot() {
+        return (PiePlot) getPieChart().getPlot();
+    }
+
+    /**
      * Sets the chart that is used to draw the individual pie plots.  The
      * chart's plot must be an instance of {@link PiePlot}.
      *
@@ -437,7 +446,7 @@ public class MultiplePiePlot extends Plot implements Cloneable, Serializable {
             this.pieChart.draw(g2, rect, subinfo);
             if (info != null) {
                 assert subinfo != null;
-                info.getOwner().getEntityCollection().addAll(
+                info.getEntityCollection().addAll(
                         subinfo.getEntityCollection());
                 info.addSubplotInfo(subinfo.getPlotInfo());
             }

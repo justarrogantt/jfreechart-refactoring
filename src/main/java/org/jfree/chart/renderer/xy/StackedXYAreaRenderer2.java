@@ -195,7 +195,7 @@ public class StackedXYAreaRenderer2 extends XYAreaRenderer2
         // setup for collecting optional entity info...
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         TableXYDataset tdataset = (TableXYDataset) dataset;

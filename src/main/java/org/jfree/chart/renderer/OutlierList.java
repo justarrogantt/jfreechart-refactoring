@@ -37,7 +37,6 @@
 
 package org.jfree.chart.renderer;
 
-import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -171,8 +170,7 @@ public class OutlierList {
             totalXCoords += o.getX();
             totalYCoords += o.getY();
         }
-        getAveragedOutlier().getPoint().setLocation(
-                new Point2D.Double(totalXCoords / size, totalYCoords / size));
+        getAveragedOutlier().moveTo(totalXCoords / size, totalYCoords / size);
     }
 
 }

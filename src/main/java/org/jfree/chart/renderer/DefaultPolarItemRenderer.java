@@ -481,7 +481,7 @@ public class DefaultPolarItemRenderer extends AbstractRenderer
             // setup for collecting optional entity info...
             EntityCollection entities = null;
             if (info != null) {
-                entities = info.getOwner().getEntityCollection();
+                entities = info.getEntityCollection();
             }
 
             PathIterator pi = poly.getPathIterator(null);

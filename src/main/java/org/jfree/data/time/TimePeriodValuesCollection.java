@@ -216,9 +216,7 @@ public class TimePeriodValuesCollection extends AbstractIntervalXYDataset
     @Override
     public Number getX(int series, int item) {
         TimePeriodValues ts = (TimePeriodValues) this.data.get(series);
-        TimePeriodValue dp = ts.getDataItem(item);
-        TimePeriod period = dp.getPeriod();
-        return getX(period);
+        return getX(ts.getTimePeriod(item));
     }
 
     /**
@@ -257,8 +255,7 @@ public class TimePeriodValuesCollection extends AbstractIntervalXYDataset
     @Override
     public Number getStartX(int series, int item) {
         TimePeriodValues ts = (TimePeriodValues) this.data.get(series);
-        TimePeriodValue dp = ts.getDataItem(item);
-        return dp.getPeriod().getStart().getTime();
+        return ts.getTimePeriod(item).getStart().getTime();
     }
 
     /**
@@ -272,8 +269,7 @@ public class TimePeriodValuesCollection extends AbstractIntervalXYDataset
     @Override
     public Number getEndX(int series, int item) {
         TimePeriodValues ts = (TimePeriodValues) this.data.get(series);
-        TimePeriodValue dp = ts.getDataItem(item);
-        return dp.getPeriod().getEnd().getTime();
+        return ts.getTimePeriod(item).getEnd().getTime();
     }
 
     /**

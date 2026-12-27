@@ -584,13 +584,13 @@ public abstract class ChartFactory {
         if (tooltips) {
             PieToolTipGenerator tooltipGenerator
                 = new StandardPieToolTipGenerator();
-            PiePlot pp = (PiePlot) plot.getPieChart().getPlot();
+            PiePlot pp = plot.getPiePlot();
             pp.setToolTipGenerator(tooltipGenerator);
         }
 
         if (urls) {
             PieURLGenerator urlGenerator = new StandardPieURLGenerator();
-            PiePlot pp = (PiePlot) plot.getPieChart().getPlot();
+            PiePlot pp = plot.getPiePlot();
             pp.setURLGenerator(urlGenerator);
         }
 
@@ -718,13 +718,13 @@ public abstract class ChartFactory {
         if (tooltips) {
             PieToolTipGenerator tooltipGenerator
                 = new StandardPieToolTipGenerator();
-            PiePlot pp = (PiePlot) plot.getPieChart().getPlot();
+            PiePlot pp = plot.getPiePlot();
             pp.setToolTipGenerator(tooltipGenerator);
         }
 
         if (urls) {
             PieURLGenerator urlGenerator = new StandardPieURLGenerator();
-            PiePlot pp = (PiePlot) plot.getPieChart().getPlot();
+            PiePlot pp = plot.getPiePlot();
             pp.setURLGenerator(urlGenerator);
         }
 

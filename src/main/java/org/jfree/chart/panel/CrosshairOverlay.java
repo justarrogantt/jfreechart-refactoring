@@ -275,53 +275,52 @@ public class CrosshairOverlay extends AbstractOverlay implements Overlay,
             g2.setPaint(crosshair.getPaint());
             g2.setStroke(crosshair.getStroke());
             g2.draw(line);
-            if (crosshair.isLabelVisible()) {
-                String label = crosshair.getLabelGenerator().generateLabel(
-                        crosshair);
-                if (label != null && !label.isEmpty()) {
-                    Font savedFont = g2.getFont();
-                    g2.setFont(crosshair.getLabelFont());
-                    RectangleAnchor anchor = crosshair.getLabelAnchor();
-                    RectangleInsets padding = crosshair.getLabelPadding();
-                    Point2D pt = calculateLabelPoint(line, anchor, crosshair.getLabelXOffset(), crosshair.getLabelYOffset(), padding);
-                    float xx = (float) pt.getX();
-                    float yy = (float) pt.getY();
-                    TextAnchor alignPt = textAlignPtForLabelAnchorH(anchor);
-                    Shape hotspot = TextUtils.calculateRotatedStringBounds(
-                            label, g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
-                    hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
-                    if (!dataArea.contains(hotspot.getBounds2D())) {
-                        anchor = flipAnchorV(anchor);
-                        pt = calculateLabelPoint(line, anchor, crosshair.getLabelXOffset(), crosshair.getLabelYOffset(), padding);
-                        xx = (float) pt.getX();
-                        yy = (float) pt.getY();
-                        if (anchor == RectangleAnchor.CENTER || alignPt.isHalfAscent()) {
-                            double labelHeight = hotspot.getBounds2D().getHeight();
-                            double minY = dataArea.getY() + (labelHeight + padding.getTop() - padding.getBottom()) / 2.0;
-                            double maxY = dataArea.getY() + dataArea.getHeight() - (labelHeight + padding.getBottom() - padding.getTop()) / 2.0;
-                            if (yy < minY) {
-                                yy = (float) (minY);
-                            } else if (yy > maxY) {
-                                yy = (float) (maxY);
-                            }
+            Crosshair.LabelSnapshot label = crosshair.snapshotLabel();
+            if (label != null) {
+                Font savedFont = g2.getFont();
+                g2.setFont(label.getFont());
+                RectangleAnchor anchor = label.getAnchor();
+                RectangleInsets padding = label.getPadding();
+                Point2D pt = calculateLabelPoint(line, anchor,
+                        label.getXOffset(), label.getYOffset(), padding);
+                float xx = (float) pt.getX();
+                float yy = (float) pt.getY();
+                TextAnchor alignPt = textAlignPtForLabelAnchorH(anchor);
+                Shape hotspot = TextUtils.calculateRotatedStringBounds(
+                        label.getText(), g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
+                hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
+                if (!dataArea.contains(hotspot.getBounds2D())) {
+                    anchor = flipAnchorV(anchor);
+                    pt = calculateLabelPoint(line, anchor,
+                        label.getXOffset(), label.getYOffset(), padding);
+                    xx = (float) pt.getX();
+                    yy = (float) pt.getY();
+                    if (anchor == RectangleAnchor.CENTER || alignPt.isHalfAscent()) {
+                        double labelHeight = hotspot.getBounds2D().getHeight();
+                        double minY = dataArea.getY() + (labelHeight + padding.getTop() - padding.getBottom()) / 2.0;
+                        double maxY = dataArea.getY() + dataArea.getHeight() - (labelHeight + padding.getBottom() - padding.getTop()) / 2.0;
+                        if (yy < minY) {
+                            yy = (float) (minY);
+                        } else if (yy > maxY) {
+                            yy = (float) (maxY);
                         }
-                        alignPt = textAlignPtForLabelAnchorH(anchor);
-                        hotspot = TextUtils.calculateRotatedStringBounds(
-                               label, g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
-                        hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
                     }
-
-                    g2.setPaint(crosshair.getLabelBackgroundPaint());
-                    g2.fill(hotspot);
-                    if (crosshair.isLabelOutlineVisible()) {
-                        g2.setPaint(crosshair.getLabelOutlinePaint());
-                        g2.setStroke(crosshair.getLabelOutlineStroke());
-                        g2.draw(hotspot);
-                    }
-                    g2.setPaint(crosshair.getLabelPaint());
-                    TextUtils.drawAlignedString(label, g2, xx, yy, alignPt);
-                    g2.setFont(savedFont);
+                    alignPt = textAlignPtForLabelAnchorH(anchor);
+                    hotspot = TextUtils.calculateRotatedStringBounds(
+                           label.getText(), g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
+                    hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
                 }
+
+                g2.setPaint(label.getBackgroundPaint());
+                g2.fill(hotspot);
+                if (label.isOutlineVisible()) {
+                    g2.setPaint(label.getOutlinePaint());
+                    g2.setStroke(label.getOutlineStroke());
+                    g2.draw(hotspot);
+                }
+                g2.setPaint(label.getTextPaint());
+                TextUtils.drawAlignedString(label.getText(), g2, xx, yy, alignPt);
+                g2.setFont(savedFont);
             }
             g2.setPaint(savedPaint);
             g2.setStroke(savedStroke);
@@ -347,52 +346,51 @@ public class CrosshairOverlay extends AbstractOverlay implements Overlay,
             g2.setPaint(crosshair.getPaint());
             g2.setStroke(crosshair.getStroke());
             g2.draw(line);
-            if (crosshair.isLabelVisible()) {
-                String label = crosshair.getLabelGenerator().generateLabel(
-                        crosshair);
-                if (label != null && !label.isEmpty()) {
-                    Font savedFont = g2.getFont();
-                    g2.setFont(crosshair.getLabelFont());
-                    RectangleAnchor anchor = crosshair.getLabelAnchor();
-                    RectangleInsets padding = crosshair.getLabelPadding();
-                    Point2D pt = calculateLabelPoint(line, anchor, crosshair.getLabelXOffset(), crosshair.getLabelYOffset(), padding);
-                    float xx = (float) pt.getX();
-                    float yy = (float) pt.getY();
-                    TextAnchor alignPt = textAlignPtForLabelAnchorV(anchor);
-                    Shape hotspot = TextUtils.calculateRotatedStringBounds(
-                            label, g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
-                    hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
-                    if (!dataArea.contains(hotspot.getBounds2D())) {
-                        anchor = flipAnchorH(anchor);
-                        pt = calculateLabelPoint(line, anchor, crosshair.getLabelXOffset(), crosshair.getLabelYOffset(), padding);
-                        xx = (float) pt.getX();
-                        yy = (float) pt.getY();
-                        if (alignPt.isHorizontalCenter()) {
-                            double labelWidth = hotspot.getBounds2D().getWidth();
-                            double minX = dataArea.getX() + (labelWidth + padding.getLeft() - padding.getRight()) / 2.0;
-                            double maxX = dataArea.getX() + dataArea.getWidth() - (labelWidth + padding.getRight() - padding.getLeft()) / 2.0;
-                            if (xx < minX) {
-                                xx = (float) (minX);
-                            } else if (xx > maxX) {
-                                xx = (float) (maxX);
-                            }
+            Crosshair.LabelSnapshot label = crosshair.snapshotLabel();
+            if (label != null) {
+                Font savedFont = g2.getFont();
+                g2.setFont(label.getFont());
+                RectangleAnchor anchor = label.getAnchor();
+                RectangleInsets padding = label.getPadding();
+                Point2D pt = calculateLabelPoint(line, anchor,
+                        label.getXOffset(), label.getYOffset(), padding);
+                float xx = (float) pt.getX();
+                float yy = (float) pt.getY();
+                TextAnchor alignPt = textAlignPtForLabelAnchorV(anchor);
+                Shape hotspot = TextUtils.calculateRotatedStringBounds(
+                        label.getText(), g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
+                hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
+                if (!dataArea.contains(hotspot.getBounds2D())) {
+                    anchor = flipAnchorH(anchor);
+                    pt = calculateLabelPoint(line, anchor,
+                        label.getXOffset(), label.getYOffset(), padding);
+                    xx = (float) pt.getX();
+                    yy = (float) pt.getY();
+                    if (alignPt.isHorizontalCenter()) {
+                        double labelWidth = hotspot.getBounds2D().getWidth();
+                        double minX = dataArea.getX() + (labelWidth + padding.getLeft() - padding.getRight()) / 2.0;
+                        double maxX = dataArea.getX() + dataArea.getWidth() - (labelWidth + padding.getRight() - padding.getLeft()) / 2.0;
+                        if (xx < minX) {
+                            xx = (float) (minX);
+                        } else if (xx > maxX) {
+                            xx = (float) (maxX);
                         }
-                        alignPt = textAlignPtForLabelAnchorV(anchor);
-                        hotspot = TextUtils.calculateRotatedStringBounds(
-                               label, g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
-                        hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
                     }
-                    g2.setPaint(crosshair.getLabelBackgroundPaint());
-                    g2.fill(hotspot);
-                    if (crosshair.isLabelOutlineVisible()) {
-                        g2.setPaint(crosshair.getLabelOutlinePaint());
-                        g2.setStroke(crosshair.getLabelOutlineStroke());
-                        g2.draw(hotspot);
-                    }
-                    g2.setPaint(crosshair.getLabelPaint());
-                    TextUtils.drawAlignedString(label, g2, xx, yy, alignPt);
-                    g2.setFont(savedFont);
+                    alignPt = textAlignPtForLabelAnchorV(anchor);
+                    hotspot = TextUtils.calculateRotatedStringBounds(
+                           label.getText(), g2, xx, yy, alignPt, 0.0, TextAnchor.CENTER);
+                    hotspot = padding.createOutsetRectangle(hotspot.getBounds2D());
                 }
+                g2.setPaint(label.getBackgroundPaint());
+                g2.fill(hotspot);
+                if (label.isOutlineVisible()) {
+                    g2.setPaint(label.getOutlinePaint());
+                    g2.setStroke(label.getOutlineStroke());
+                    g2.draw(hotspot);
+                }
+                g2.setPaint(label.getTextPaint());
+                TextUtils.drawAlignedString(label.getText(), g2, xx, yy, alignPt);
+                g2.setFont(savedFont);
             }
             g2.setPaint(savedPaint);
             g2.setStroke(savedStroke);

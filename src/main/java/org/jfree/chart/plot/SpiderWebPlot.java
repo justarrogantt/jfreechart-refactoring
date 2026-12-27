@@ -1247,7 +1247,7 @@ public class SpiderWebPlot extends Plot implements Cloneable, Serializable {
 
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         // plot the data...

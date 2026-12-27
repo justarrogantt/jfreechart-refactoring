@@ -2266,21 +2266,12 @@ public class ChartPanel extends JPanel implements ChartChangeListener,
      */
     public Rectangle2D getScreenDataArea(int x, int y) {
         PlotRenderingInfo plotInfo = this.info.getPlotInfo();
-        Rectangle2D result;
         if (plotInfo.getSubplotCount() == 0) {
-            result = getScreenDataArea();
+            return getScreenDataArea();
         }
-        else {
-            // get the origin of the zoom selection in the Java2D space used for
-            // drawing the chart (that is, before any scaling to fit the panel)
-            Point2D selectOrigin = translateScreenToJava2D(new Point(x, y));
-            int subplotIndex = plotInfo.getSubplotIndex(selectOrigin);
-            if (subplotIndex == -1) {
-                return null;
-            }
-            result = scale(plotInfo.getSubplotInfo(subplotIndex).getDataArea());
-        }
-        return result;
+        Point2D source = translateScreenToJava2D(new Point(x, y));
+        Rectangle2D dataArea = plotInfo.getSubplotDataArea(source);
+        return dataArea == null ? null : scale(dataArea);
     }
 
     /**

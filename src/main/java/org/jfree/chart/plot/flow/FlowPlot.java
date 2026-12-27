@@ -474,7 +474,7 @@ public class FlowPlot extends Plot implements Cloneable, PublicCloneable,
         EntityCollection entities = null;
         if (info != null) {
             info.setPlotArea(area);
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
         RectangleInsets insets = getInsets();
         insets.trim(area);

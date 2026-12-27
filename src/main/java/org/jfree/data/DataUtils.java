@@ -110,15 +110,7 @@ public abstract class DataUtils {
      */
     public static double calculateColumnTotal(Values2D data, int column) {
         Args.nullNotPermitted(data, "data");
-        double total = 0.0;
-        int rowCount = data.getRowCount();
-        for (int r = 0; r < rowCount; r++) {
-            Number n = data.getValue(r, column);
-            if (n != null) {
-                total += n.doubleValue();
-            }
-        }
-        return total;
+        return data.calculateColumnTotal(column);
     }
 
     /**
@@ -134,18 +126,7 @@ public abstract class DataUtils {
     public static double calculateColumnTotal(Values2D data, int column,
              int[] validRows) {
         Args.nullNotPermitted(data, "data");
-        double total = 0.0;
-        int rowCount = data.getRowCount();
-        for (int v = 0; v < validRows.length; v++) {
-            int row = validRows[v];
-            if (row < rowCount) {
-                Number n = data.getValue(row, column);
-                if (n != null) {
-                    total += n.doubleValue();
-                }
-            }
-        }
-        return total;
+        return data.calculateColumnTotal(column, validRows);
     }
 
     /**
@@ -159,15 +140,7 @@ public abstract class DataUtils {
      */
     public static double calculateRowTotal(Values2D data, int row) {
         Args.nullNotPermitted(data, "data");
-        double total = 0.0;
-        int columnCount = data.getColumnCount();
-        for (int c = 0; c < columnCount; c++) {
-            Number n = data.getValue(row, c);
-            if (n != null) {
-                total += n.doubleValue();
-            }
-        }
-        return total;
+        return data.calculateRowTotal(row);
     }
 
     /**
@@ -183,18 +156,7 @@ public abstract class DataUtils {
     public static double calculateRowTotal(Values2D data, int row,
              int[] validCols) {
         Args.nullNotPermitted(data, "data");
-        double total = 0.0;
-        int colCount = data.getColumnCount();
-        for (int v = 0; v < validCols.length; v++) {
-            int col = validCols[v];
-            if (col < colCount) {
-                Number n = data.getValue(row, col);
-                if (n != null) {
-                    total += n.doubleValue();
-                }
-            }
-        }
-        return total;
+        return data.calculateRowTotal(row, validCols);
     }
 
     /**
@@ -244,23 +206,7 @@ public abstract class DataUtils {
      */
     public static KeyedValues getCumulativePercentages(KeyedValues data) {
         Args.nullNotPermitted(data, "data");
-        DefaultKeyedValues result = new DefaultKeyedValues();
-        double total = 0.0;
-        for (int i = 0; i < data.getItemCount(); i++) {
-            Number v = data.getValue(i);
-            if (v != null) {
-                total = total + v.doubleValue();
-            }
-        }
-        double runningTotal = 0.0;
-        for (int i = 0; i < data.getItemCount(); i++) {
-            Number v = data.getValue(i);
-            if (v != null) {
-                runningTotal = runningTotal + v.doubleValue();
-            }
-            result.addValue(data.getKey(i), runningTotal / total);
-        }
-        return result;
+        return data.getCumulativePercentages();
     }
 
 }
