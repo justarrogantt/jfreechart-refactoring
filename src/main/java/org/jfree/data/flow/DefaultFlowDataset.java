@@ -270,7 +270,7 @@ public class DefaultFlowDataset<K extends Comparable<K>> extends AbstractDataset
         }
         List<FlowKey<K>> result = new ArrayList<>();
         for (FlowKey<K> flowKey : this.flows.keySet()) {
-            if (flowKey.getStage() == nodeKey.getStage() - 1 && flowKey.getDestination().equals(nodeKey.getNode())) {
+            if (flowKey.enters(nodeKey)) {
                 result.add(flowKey);
             }
         }
@@ -291,7 +291,7 @@ public class DefaultFlowDataset<K extends Comparable<K>> extends AbstractDataset
         }
         List<FlowKey> result = new ArrayList<>();
         for (FlowKey flowKey : this.flows.keySet()) {
-            if (flowKey.getStage() == nodeKey.getStage() && flowKey.getSource().equals(nodeKey.getNode())) {
+            if (flowKey.leaves(nodeKey)) {
                 result.add(flowKey);
             }
         }

@@ -108,6 +108,16 @@ public class FlowKey<K extends Comparable<K>> implements PublicCloneable, Serial
         return destination;
     }
 
+    boolean enters(NodeKey<?> node) {
+        return getStage() == node.getStage() - 1
+                && getDestination().equals(node.getNode());
+    }
+
+    boolean leaves(NodeKey<?> node) {
+        return getStage() == node.getStage()
+                && getSource().equals(node.getNode());
+    }
+
     /**
      * Returns a string representation of this instance, primarily for 
      * debugging purposes.
