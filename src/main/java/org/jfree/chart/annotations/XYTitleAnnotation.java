@@ -43,13 +43,11 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.io.Serializable;
 import java.util.Objects;
-import org.jfree.chart.axis.AxisLocation;
 import org.jfree.chart.axis.ValueAxis;
 import org.jfree.chart.block.BlockParams;
 import org.jfree.chart.block.EntityBlockResult;
 import org.jfree.chart.block.RectangleConstraint;
 import org.jfree.chart.event.AnnotationChangeEvent;
-import org.jfree.chart.plot.Plot;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.PlotRenderingInfo;
 import org.jfree.chart.plot.XYPlot;
@@ -235,12 +233,8 @@ public class XYTitleAnnotation extends AbstractXYAnnotation
                      int rendererIndex, PlotRenderingInfo info) {
 
         PlotOrientation orientation = plot.getOrientation();
-        AxisLocation domainAxisLocation = plot.getDomainAxisLocation();
-        AxisLocation rangeAxisLocation = plot.getRangeAxisLocation();
-        RectangleEdge domainEdge = Plot.resolveDomainAxisLocation(
-                domainAxisLocation, orientation);
-        RectangleEdge rangeEdge = Plot.resolveRangeAxisLocation(
-                rangeAxisLocation, orientation);
+        RectangleEdge domainEdge = plot.getDomainAxisEdge();
+        RectangleEdge rangeEdge = plot.getRangeAxisEdge();
         Range xRange = domainAxis.getRange();
         Range yRange = rangeAxis.getRange();
         double anchorX, anchorY;

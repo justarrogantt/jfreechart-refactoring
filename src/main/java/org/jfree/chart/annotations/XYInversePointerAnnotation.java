@@ -45,7 +45,6 @@ import java.io.Serializable;
 
 import org.jfree.chart.axis.ValueAxis;
 import org.jfree.chart.util.GeomUtil;
-import org.jfree.chart.plot.Plot;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.PlotRenderingInfo;
 import org.jfree.chart.plot.XYPlot;
@@ -130,10 +129,8 @@ public class XYInversePointerAnnotation extends XYPointerAnnotation
             PlotRenderingInfo info) {
 
         PlotOrientation orientation = plot.getOrientation();
-        RectangleEdge domainEdge = Plot.resolveDomainAxisLocation(
-                plot.getDomainAxisLocation(), orientation);
-        RectangleEdge rangeEdge = Plot.resolveRangeAxisLocation(
-                plot.getRangeAxisLocation(), orientation);
+        RectangleEdge domainEdge = plot.getDomainAxisEdge();
+        RectangleEdge rangeEdge = plot.getRangeAxisEdge();
         double j2DX = domainAxis.valueToJava2D(getX(), dataArea, domainEdge);
         double j2DY = rangeAxis.valueToJava2D(getY(), dataArea, rangeEdge);
         if (orientation == PlotOrientation.HORIZONTAL) {

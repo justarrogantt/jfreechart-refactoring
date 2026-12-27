@@ -48,9 +48,7 @@ import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.util.Objects;
 
-import org.jfree.chart.axis.AxisLocation;
 import org.jfree.chart.axis.ValueAxis;
-import org.jfree.chart.plot.Plot;
 import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.chart.plot.PlotRenderingInfo;
 import org.jfree.chart.plot.XYPlot;
@@ -174,12 +172,10 @@ public class XYImageAnnotation extends AbstractXYAnnotation
                      PlotRenderingInfo info) {
 
         PlotOrientation orientation = plot.getOrientation();
-        AxisLocation domainAxisLocation = plot.getDomainAxisLocation();
-        AxisLocation rangeAxisLocation = plot.getRangeAxisLocation();
         RectangleEdge domainEdge
-            = Plot.resolveDomainAxisLocation(domainAxisLocation, orientation);
+            = plot.getDomainAxisEdge();
         RectangleEdge rangeEdge
-            = Plot.resolveRangeAxisLocation(rangeAxisLocation, orientation);
+            = plot.getRangeAxisEdge();
         float j2DX
             = (float) domainAxis.valueToJava2D(this.x, dataArea, domainEdge);
         float j2DY
