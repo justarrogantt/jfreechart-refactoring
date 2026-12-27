@@ -87,6 +87,10 @@ public class Outlier implements Comparable {
         this.point = point;
     }
 
+    void moveTo(double x, double y) {
+        getPoint().setLocation(new Point2D.Double(x, y));
+    }
+
     /**
      * Returns the x coordinate of the bounding box containing the outlier
      * ellipse.
