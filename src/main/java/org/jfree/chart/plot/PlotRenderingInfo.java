@@ -207,6 +207,18 @@ public class PlotRenderingInfo implements Cloneable, Serializable {
     }
 
     /**
+     * Returns the data area of the subplot containing the source point.
+     *
+     * @param source  the point in Java2D space ({@code null} not permitted).
+     *
+     * @return The data area, or {@code null} if no subplot contains the point.
+     */
+    public Rectangle2D getSubplotDataArea(Point2D source) {
+        int index = getSubplotIndex(source);
+        return index == -1 ? null : getSubplotInfo(index).getDataArea();
+    }
+
+    /**
      * Tests this instance for equality against an arbitrary object.
      *
      * @param obj  the object ({@code null} permitted).
