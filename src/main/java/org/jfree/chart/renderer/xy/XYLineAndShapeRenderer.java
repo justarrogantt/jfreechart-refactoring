@@ -720,7 +720,7 @@ public class XYLineAndShapeRenderer extends AbstractXYItemRenderer
             // setup for collecting optional entity info...
             EntityCollection entities = null;
             if (info != null && info.getOwner() != null) {
-                entities = info.getOwner().getEntityCollection();
+                entities = info.getEntityCollection();
             }
 
             drawSecondaryPass(g2, plot, dataset, pass, series, item,

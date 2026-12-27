@@ -234,7 +234,7 @@ public class XYBubbleRenderer extends AbstractXYItemRenderer
             // add an entity if this info is being collected
             if (info != null) {
                 EntityCollection entities 
-                        = info.getOwner().getEntityCollection();
+                        = info.getEntityCollection();
                 if (entities != null && circle.intersects(dataArea)) {
                     addEntity(entities, circle, dataset, series, item,
                             circle.getCenterX(), circle.getCenterY());

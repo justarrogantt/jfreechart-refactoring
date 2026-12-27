@@ -294,7 +294,7 @@ public class XYTitleAnnotation extends AbstractXYAnnotation
         titleRect.setRect(xx, yy, titleRect.getWidth(), titleRect.getHeight());
         BlockParams p = new BlockParams();
         if (info != null) {
-            if (info.getOwner().getEntityCollection() != null) {
+            if (info.getEntityCollection() != null) {
                 p.setGenerateEntities(true);
             }
         }
@@ -302,7 +302,7 @@ public class XYTitleAnnotation extends AbstractXYAnnotation
         if (info != null) {
             if (result instanceof EntityBlockResult) {
                 EntityBlockResult ebr = (EntityBlockResult) result;
-                info.getOwner().getEntityCollection().addAll(
+                info.getEntityCollection().addAll(
                         ebr.getEntityCollection());
             }
             String toolTip = getToolTipText();

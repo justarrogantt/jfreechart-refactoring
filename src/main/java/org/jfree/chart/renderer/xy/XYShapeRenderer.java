@@ -419,7 +419,7 @@ public class XYShapeRenderer extends AbstractXYItemRenderer
         Shape hotspot;
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         double x = dataset.getXValue(series, item);

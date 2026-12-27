@@ -167,7 +167,7 @@ public class YIntervalRenderer extends AbstractXYItemRenderer
         // setup for collecting optional entity info...
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         IntervalXYDataset intervalDataset = (IntervalXYDataset) dataset;

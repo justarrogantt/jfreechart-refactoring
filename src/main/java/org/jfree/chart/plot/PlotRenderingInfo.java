@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.Objects;
 
 import org.jfree.chart.ChartRenderingInfo;
+import org.jfree.chart.entity.EntityCollection;
 import org.jfree.chart.util.Args;
 import org.jfree.chart.util.SerialUtils;
 
@@ -89,6 +90,16 @@ public class PlotRenderingInfo implements Cloneable, Serializable {
      */
     public ChartRenderingInfo getOwner() {
         return this.owner;
+    }
+
+    /**
+     * Returns the collection used to record entities for this plot.
+     *
+     * @return The entity collection (possibly {@code null}).
+     * @throws NullPointerException if this info has no owner.
+     */
+    public EntityCollection getEntityCollection() {
+        return getOwner().getEntityCollection();
     }
 
     /**

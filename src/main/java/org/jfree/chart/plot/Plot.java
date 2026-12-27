@@ -1100,7 +1100,7 @@ public abstract class Plot implements AxisChangeListener,
     protected void createAndAddEntity(Rectangle2D dataArea,
             PlotRenderingInfo plotState, String toolTip, String urlText) {
         if (plotState != null && plotState.getOwner() != null) {
-            EntityCollection e = plotState.getOwner().getEntityCollection();
+            EntityCollection e = plotState.getEntityCollection();
             if (e != null) {
                 e.add(new PlotEntity(dataArea, this, toolTip, urlText));
             }

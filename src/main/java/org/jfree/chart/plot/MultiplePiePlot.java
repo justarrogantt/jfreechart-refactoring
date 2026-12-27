@@ -446,7 +446,7 @@ public class MultiplePiePlot extends Plot implements Cloneable, Serializable {
             this.pieChart.draw(g2, rect, subinfo);
             if (info != null) {
                 assert subinfo != null;
-                info.getOwner().getEntityCollection().addAll(
+                info.getEntityCollection().addAll(
                         subinfo.getEntityCollection());
                 info.addSubplotInfo(subinfo.getPlotInfo());
             }

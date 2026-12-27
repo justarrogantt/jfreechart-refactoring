@@ -600,7 +600,7 @@ public class CandlestickRenderer extends AbstractXYItemRenderer
         // setup for collecting optional entity info...
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         OHLCDataset highLowData = (OHLCDataset) dataset;

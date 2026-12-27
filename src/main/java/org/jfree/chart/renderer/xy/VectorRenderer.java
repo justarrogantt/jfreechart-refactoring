@@ -278,7 +278,7 @@ public class VectorRenderer extends AbstractXYItemRenderer
         // setup for collecting optional entity info...
         EntityCollection entities;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
             if (entities != null) {
                 addEntity(entities, line.getBounds(), dataset, series, item,
                         0.0, 0.0);

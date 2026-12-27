@@ -673,7 +673,7 @@ public class StandardXYItemRenderer extends AbstractXYItemRenderer
         Shape entityArea = null;
         EntityCollection entities = null;
         if (info != null) {
-            entities = info.getOwner().getEntityCollection();
+            entities = info.getEntityCollection();
         }
 
         PlotOrientation orientation = plot.getOrientation();
