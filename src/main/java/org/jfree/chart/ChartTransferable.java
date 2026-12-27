@@ -63,29 +63,24 @@ public class ChartTransferable implements Transferable {
     /** The height of the chart on the clipboard. */
     private final int height;
 
-    /**
-     * The smallest width at which the chart will be drawn (if necessary, the
-     * chart will then be scaled down to fit the requested width).
-     */
-    private final int minDrawWidth;
+    /** The limits for drawing before scaling to the clipboard size. */
+    private final DrawLimits limits;
 
-    /**
-     * The smallest height at which the chart will be drawn (if necessary, the
-     * chart will then be scaled down to fit the requested height).
-     */
-    private final int minDrawHeight;
+    private static final class DrawLimits {
 
-    /**
-     * The largest width at which the chart will be drawn (if necessary, the 
-     * chart will then be scaled up to fit the requested width).
-     */
-    private final int maxDrawWidth;
+        private final int minWidth;
+        private final int minHeight;
+        private final int maxWidth;
+        private final int maxHeight;
 
-    /**
-     * The largest height at which the chart will be drawn (if necessary, the
-     * chart will then be scaled up to fit the requested height).
-     */
-    private final int maxDrawHeight;
+        private DrawLimits(int minWidth, int minHeight, int maxWidth,
+                int maxHeight) {
+            this.minWidth = minWidth;
+            this.minHeight = minHeight;
+            this.maxWidth = maxWidth;
+            this.maxHeight = maxHeight;
+        }
+    }
 
     /**
      * Creates a new chart selection.
@@ -143,10 +138,7 @@ public class ChartTransferable implements Transferable {
         // and we should do that
         this.width = width;
         this.height = height;
-        this.minDrawWidth = minDrawW;
-        this.minDrawHeight = minDrawH;
-        this.maxDrawWidth = maxDrawW;
-        this.maxDrawHeight = maxDrawH;
+        this.limits = new DrawLimits(minDrawW, minDrawH, maxDrawW, maxDrawH);
     }
 
     /**
@@ -187,8 +179,7 @@ public class ChartTransferable implements Transferable {
             throws UnsupportedFlavorException, IOException {
         if (this.imageFlavor.equals(flavor)) {
             return createBufferedImage(this.chart, this.width, this.height,
-                    this.minDrawWidth, this.minDrawHeight, this.maxDrawWidth,
-                    this.maxDrawHeight);
+                    this.limits);
         } else {
             throw new UnsupportedFlavorException(flavor);
         }
@@ -200,15 +191,12 @@ public class ChartTransferable implements Transferable {
      * @param chart  the chart.
      * @param w  the image width.
      * @param h  the image height.
-     * @param minDrawW  the minimum width for chart drawing.
-     * @param minDrawH  the minimum height for chart drawing.
-     * @param maxDrawW  the maximum width for chart drawing.
-     * @param maxDrawH  the maximum height for chart drawing.
+     * @param limits  the minimum and maximum drawing dimensions.
      *
      * @return  A chart image.
      */
     private BufferedImage createBufferedImage(JFreeChart chart, int w, int h,
-            int minDrawW, int minDrawH, int maxDrawW, int maxDrawH) {
+            DrawLimits limits) {
 
         BufferedImage image = new BufferedImage(w, h,
                 BufferedImage.TYPE_INT_RGB); // bug #182
@@ -220,22 +208,22 @@ public class ChartTransferable implements Transferable {
         double drawHeight = h;
         double scaleX = 1.0;
         double scaleY = 1.0;
-        if (drawWidth < minDrawW) {
-            scaleX = drawWidth / minDrawW;
-            drawWidth = minDrawW;
+        if (drawWidth < limits.minWidth) {
+            scaleX = drawWidth / limits.minWidth;
+            drawWidth = limits.minWidth;
             scale = true;
-        } else if (drawWidth > maxDrawW) {
-            scaleX = drawWidth / maxDrawW;
-            drawWidth = maxDrawW;
+        } else if (drawWidth > limits.maxWidth) {
+            scaleX = drawWidth / limits.maxWidth;
+            drawWidth = limits.maxWidth;
             scale = true;
         }
-        if (drawHeight < minDrawH) {
-            scaleY = drawHeight / minDrawH;
-            drawHeight = minDrawH;
+        if (drawHeight < limits.minHeight) {
+            scaleY = drawHeight / limits.minHeight;
+            drawHeight = limits.minHeight;
             scale = true;
-        } else if (drawHeight > maxDrawH) {
-            scaleY = drawHeight / maxDrawH;
-            drawHeight = maxDrawH;
+        } else if (drawHeight > limits.maxHeight) {
+            scaleY = drawHeight / limits.maxHeight;
+            drawHeight = limits.maxHeight;
             scale = true;
         }
 
